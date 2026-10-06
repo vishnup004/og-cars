@@ -234,3 +234,13 @@
     color:var(--text-dim);
     text-decoration:underline;
   }
+  .blocked-message {
+    color: #d32f2f;
+    background: #ffebee;
+    border: 1px solid #ef9a9a;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 12px 0;
+    text-align: center;
+    font-size: 14px;
+}

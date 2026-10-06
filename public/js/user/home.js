@@ -21,3 +21,7 @@ window.addEventListener('scroll', () => {
         heroImg.style.transform = `translateY(${scrolled * 0.3}px) scale(${1 + scrolled * 0.0005})`;
     }
 });
+
+document.getElementById("profile-button").addEventListener("click", () => {
+    window.location.href = "/profile"
+})

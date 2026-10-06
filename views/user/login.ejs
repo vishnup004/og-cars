@@ -14,10 +14,10 @@
 
       <h1>Log in</h1>
       <p class="new-user">
-        New user? <a href="#" onclick="return false;">Register Now</a>
+        New user? <a href="/signup">Register Now</a>
       </p>
 
-      <form id="loginForm" novalidate>
+      <form id="loginForm" novalidate action="/login" method="post">
         <div class="field" id="usernameField">
           <label for="username">Email</label>
           <div class="input-wrap">
@@ -26,6 +26,7 @@
               id="username"
               placeholder="Email"
               autocomplete="username"
+              name="email"
             />
           </div>
           <p class="error-msg">Please enter a valid racer credential.</p>
@@ -39,6 +40,7 @@
               id="password"
               placeholder="Enter password"
               autocomplete="current-password"
+              name="password"
             />
             <button
               type="button"
@@ -67,7 +69,7 @@
           <p class="error-msg">Password is required for authentication.</p>
         </div>
 
-        <a href="#" class="forgot" onclick="return false;">Forgot password?</a>
+        <a href="/forget" class="forgot">Forgot password?</a>
 
         <div class="divider"><span>OR</span></div>
 
@@ -98,7 +100,7 @@
             Continue with Google
           </button>
 
-          <button
+          <!-- <button
             type="button"
             class="facebook-btn"
             onclick="handleFacebookLogin()"
@@ -112,7 +114,7 @@
             </span>
             Continue with Facebook
           </button>
-        </div>
+        </div> -->
 
         <button type="submit" class="login-btn" id="loginBtn">login</button>
 
@@ -123,6 +125,13 @@
         </p> -->
       </form>
     </div>
+  
+
+    <% if (typeof blockedMsg !== 'undefined' && blockedMsg) { %>
+      <div class="blocked-message">
+        <%= blockedMsg%>
+      </div>
+<% } %>
     <script src="js/user/login.js"></script>
   </body>
 </html>

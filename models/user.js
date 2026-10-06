@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -14,15 +13,28 @@ const userSchema = new mongoose.Schema(
     },
     password : {
         type : String,
-        require : true,
+        // require : true,
     },
-    isBlocked : {
-        type : Boolean,
-        default : false
+    // isBlocked : {
+    //     type : Boolean,
+    //     default : false
+    // },
+    googleId : {
+        type : String,
+    },
+    phoneNumber : {
+        type : String,
+        default : null,
+        trim : true,
+    },
+    status : {
+        type : String,
+        enaum : ["active" , "blocked"],
+        default : "active",
     }
 },{
     timestamps : true
 }
 );
-let user = mongoose.model("User", userSchema)
-export default user;
+let userModel = mongoose.model("User", userSchema)
+export default userModel;

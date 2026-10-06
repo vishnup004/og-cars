@@ -3,8 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="css/user/home.css">
-    <title>Document</title>
+    <title>OG_CARS - Shope</title>
 </head>
 <body>
  
@@ -15,7 +19,7 @@
     <div class="brand">OG_CARS</div>
     <div class="nav-links">
       <a class="nav-link active" href="#">Shop</a>
-      <a class="nav-link" href="#">Categories</a>
+      <a class="nav-link" href="/category">Categories</a>
       <a class="nav-link" href="#">About</a>
       <a class="nav-link" href="#">Faq</a>
     </div>
@@ -24,19 +28,19 @@
         <button class="icon-btn" aria-label="Search">
           <span class="material-symbols-outlined">search</span>
         </button>
-        <button class="icon-btn" aria-label="Wishlist">
+        <a href="/user/wishlist" class="icon-btn" aria-label="Wishlist">
           <span class="material-symbols-outlined">favorite_border</span>
-        </button>
-        <button class="icon-btn icon-btn-cart" aria-label="Cart">
+        </a>
+        <a href="/mainCart" class="icon-btn icon-btn-cart" aria-label="Cart">
           <span class="material-symbols-outlined">shopping_cart</span>
           <span class="cart-dot"></span>
-        </button>
-        <button class="icon-btn" aria-label="Account">
+        </a>
+        <a href="/profile" class="icon-btn" aria-label="Account" class="profileBt" id="profile-button">
           <span class="material-symbols-outlined">person</span>
-        </button>
-        <button class="icon-btn menu-btn" aria-label="Menu">
+        </a>
+        <a class="icon-btn menu-btn" aria-label="Menu">
           <span class="material-symbols-outlined">menu</span>
-        </button>
+        </a>
       </div>
     </div>
   </div>

@@ -19,6 +19,7 @@
     "express-session": "^1.19.0",
     "method-override": "^3.0.0",
     "mongoose": "^9.8.0",
+    "multer": "^2.2.0",
     "nocache": "^4.0.0",
     "nodemailer": "^9.0.3",
     "nodemon": "^3.1.14",
@@ -26,5 +27,14 @@
     "passport-facebook": "^3.0.0",
     "passport-google-oauth20": "^2.0.0",
     "tailwindcss": "^4.3.3"
-  }
+  },
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vishnup004/og-cars.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vishnup004/og-cars/issues"
+  },
+  "homepage": "https://github.com/vishnup004/og-cars#readme"
 }
