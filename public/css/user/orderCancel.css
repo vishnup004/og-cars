@@ -1,0 +1,111 @@
+/* ===========================================================
+   OG_CARS | Order Canceled – overrides on top of orderSuccess.css
+   Same layout and motion, error palette instead of success green
+   =========================================================== */
+
+.os-canceled {
+  --os-danger: #ffb4ab;
+  --os-danger-strong: #ff8a7d;
+}
+
+/* Cross icon */
+.os-canceled .os-check {
+  background: rgba(255, 180, 171, 0.08);
+  box-shadow: 0 0 36px rgba(255, 180, 171, 0.16);
+}
+
+.os-canceled .os-check-ring,
+.os-canceled .os-check-tick {
+  stroke: var(--os-danger);
+}
+
+.os-canceled .os-check-tick {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+}
+
+.os-canceled .os-cross-2 {
+  animation-delay: 0.85s;
+}
+
+.os-canceled .os-check::after {
+  border-color: rgba(255, 180, 171, 0.5);
+}
+
+/* Title accent */
+.os-canceled .os-title .accent {
+  color: var(--os-danger);
+}
+
+.os-canceled .os-sub strong {
+  color: var(--on-surface, #e1e2ec);
+}
+
+/* Refund value */
+.os-canceled .os-refund-ok {
+  color: #4ade80;
+}
+
+/* Light sweep tinted red */
+.js .os-canceled::before {
+  background: linear-gradient(100deg, transparent, rgba(255, 180, 171, 0.1), transparent);
+}
+
+/* Reason row icon */
+.os-canceled .os-address .material-symbols-outlined {
+  color: var(--os-danger);
+}
+
+/* 3-step tracker geometry (success page uses 4 steps) */
+.os-canceled .os-track::before {
+  left: 16.67%;
+  right: 16.67%;
+}
+
+.os-canceled .os-track::after {
+  left: 16.67%;
+  width: calc((100% - 33.34%) * var(--fill, 0));
+  background: linear-gradient(90deg, #4ade80, var(--os-danger));
+}
+
+/* Canceled step turns red; others keep the green "done" look */
+.os-canceled .os-step.is-cancel.done .os-dot {
+  background: var(--os-danger);
+  border-color: var(--os-danger);
+  color: #410002;
+  box-shadow: 0 0 16px rgba(255, 180, 171, 0.4);
+}
+
+/* Refund step when refund is credited / not needed */
+.os-canceled .os-step.refund-done .os-dot {
+  background: #4ade80;
+  border-color: #4ade80;
+  color: #052e16;
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.4);
+}
+
+.os-canceled .os-step.refund-done .os-step-label {
+  color: var(--on-surface, #e1e2ec);
+}
+
+/* Refund step in progress: soft pulse */
+.os-canceled .os-step.refund-pending .os-dot {
+  border-color: var(--primary, #adc6ff);
+  color: var(--primary, #adc6ff);
+  animation: os-refund-pulse 1.8s ease-in-out 2.2s infinite;
+}
+
+@keyframes os-refund-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(173, 198, 255, 0.35); }
+  50%      { box-shadow: 0 0 0 7px rgba(173, 198, 255, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-canceled .os-cross-2,
+  .os-canceled .os-step.refund-pending .os-dot {
+    animation: none;
+  }
+  .os-canceled .os-check-tick {
+    stroke-dashoffset: 0;
+  }
+}

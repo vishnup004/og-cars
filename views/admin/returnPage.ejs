@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Material+Symbols+Outlined" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin/product.css">
+  <link rel="stylesheet" href="/css/admin/orderPage.css">
+  <link rel="stylesheet" href="/css/admin/common-ui.css">
+  <link rel="stylesheet" href="/css/admin/returnPage.css">
+  <title>Returns | OG_CARS Admin</title>
+</head>
+<body>
+
+<div class="shell returns-page">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>OG_CARS Admin</h1>
+      <p>CONTROL PANEL</p>
+    </div>
+
+    <nav class="nav">
+      <a href="/admin/home" class="nav-link" data-view="dashboard"><span class="nav-icon"></span> Dashboard</a>
+      <a href="/admin/product" class="nav-link" data-view="products"><span class="nav-icon"></span> Products</a>
+      <a href="/admin/category" class="nav-link" data-view="categories"><span class="nav-icon"></span> Categories</a>
+      <a href="/admin/orders" class="nav-link" data-view="orders"><span class="nav-icon"></span> Orders</a>
+      <a href="/admin/returns" class="nav-link active" data-view="returns"><span class="nav-icon"></span> Returns</a>
+      <a href="/admin/user" class="nav-link" data-view="users"><span class="nav-icon"></span> Users</a>
+      <a href="/admin/offer" class="nav-link" data-view="offer"><span class="nav-icon"></span> Offer</a>
+      <a href="/admin/coupon" class="nav-link" data-view="coupons"><span class="nav-icon"></span> Coupons</a>
+      <a href="/admin/profile" class="nav-link" data-view="profile"><span class="nav-icon"></span> Profile</a>
+    </nav>
+
+    <div class="nav-bottom">
+      <a href="/admin/settings" class="nav-link"><span class="nav-icon">⚙️</span> Settings</a>
+      <a href="/admin/logout" class="nav-link nav-link-danger"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <h2>Returns</h2>
+    </header>
+
+    <main class="content">
+      <div class="page-intro">
+        <div>
+          <span class="page-kicker">AFTER-SALES</span>
+          <h1>Return requests</h1>
+          <p>Review customer return requests, record decisions, and track refund completion.</p>
+          <p class="return-demo-note">Requests are loaded from orders. Admin decisions shown here are temporary frontend demonstrations only.</p>
+        </div>
+      </div>
+
+      <!-- ===== SUMMARY ===== -->
+      <section class="order-summary return-summary" aria-label="Return status summary">
+        <article class="summary-card summary-total">
+          <span class="summary-label">Total requests</span>
+          <strong class="summary-value" id="totalReturnCount">0</strong>
+          <span class="summary-note">All time</span>
+        </article>
+        <article class="summary-card summary-pending">
+          <span class="summary-label">Pending</span>
+          <strong class="summary-value" id="pendingReturnCount">0</strong>
+          <span class="summary-note">Needs review</span>
+        </article>
+        <article class="summary-card summary-approved">
+          <span class="summary-label">Approved</span>
+          <strong class="summary-value" id="approvedReturnCount">0</strong>
+          <span class="summary-note">Ready for refund</span>
+        </article>
+        <article class="summary-card summary-listed">
+          <span class="summary-label">Refunded</span>
+          <strong class="summary-value" id="refundedReturnCount">0</strong>
+          <span class="summary-note">Completed</span>
+        </article>
+        <article class="summary-card summary-unlisted">
+          <span class="summary-label">Rejected</span>
+          <strong class="summary-value" id="rejectedReturnCount">0</strong>
+          <span class="summary-note">Not accepted</span>
+        </article>
+      </section>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="return-panel-title">
+            <h3>All Return Requests</h3>
+            <p>Review the request details and update each return's status.</p>
+          </div>
+
+          <div class="panel-header-actions">
+            <form class="toolbar" id="searchForm">
+              <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="searchInput" name="search"
+                  placeholder="Search return ID, order or customer...">
+                <button type="button" class="clear-btn" id="clearSearchBtn" title="Clear search and filters" aria-label="Clear search and filters">✕</button>
+              </div>
+
+              <select class="order-filter-select" id="statusFilter" name="status" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="refunded">Refunded</option>
+                <option value="rejected">Rejected</option>
+              </select>
+
+              <button type="submit" class="search-submit-btn">Search</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="return-table-wrap">
+          <div class="return-list-heading" aria-hidden="true">
+            <span>Product / Request</span>
+            <span>Requested</span>
+            <span>Reason</span>
+            <span>Return amount</span>
+            <span>Status</span>
+            <span>Actions</span>
+          </div>
+
+          <!-- ===== RETURN LIST (rendered by returnPage.js) ===== -->
+          <div class="return-list" id="returnList" aria-live="polite" aria-busy="true">
+            <div class="empty-row">Loading return requests...</div>
+          </div>
+        </div>
+
+        <!-- ===== PAGINATION (rendered by returnPage.js) ===== -->
+        <div class="pagination-bar">
+          <span class="pagination-info" id="paginationInfo"></span>
+          <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===== CONFIRM (approve / refund) MODAL ===== -->
+<div class="modal-overlay" id="confirmModalOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-header">
+      <h3 id="confirmTitle">Confirm</h3>
+      <button class="modal-close-btn" id="closeConfirmModalBtn" type="button">✕</button>
+    </div>
+    <div class="modal-form">
+      <p id="confirmText"></p>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" id="cancelConfirmBtn">Cancel</button>
+        <button type="button" class="modal-btn modal-btn-save" id="confirmActionBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REJECT MODAL ===== -->
+<div class="modal-overlay" id="rejectModalOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle">
+    <div class="modal-header">
+      <h3 id="rejectModalTitle">Reject Return</h3>
+      <button class="modal-close-btn" id="closeRejectModalBtn" type="button">✕</button>
+    </div>
+    <form class="modal-form" id="rejectForm">
+      <div class="form-group">
+        <label for="rejectReason">Reason for rejection</label>
+        <textarea id="rejectReason" rows="3" maxlength="300" placeholder="Explain why this return is rejected"></textarea>
+        <span class="field-error" id="rejectError"></span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn-cancel" id="cancelRejectBtn">Cancel</button>
+        <button type="submit" class="modal-btn modal-btn-save" id="confirmRejectBtn">Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<script src="/js/admin/returnPage.js"></script>
+</body>
+</html>

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Material+Symbols+Outlined&display=swap">
+  <link rel="stylesheet" href="/css/admin/product.css">
+  <link rel="stylesheet" href="/css/admin/orderPage.css">
+  <link rel="stylesheet" href="/css/admin/common-ui.css">
+  <link rel="stylesheet" href="/css/admin/returnView.css">
+  <title>Return Request Details | OG_CARS Admin</title>
+</head>
+<body>
+<%
+  const returnStatus = String(order.returnRequest?.status || "REQUESTED");
+  const returnStatusClass = returnStatus.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const decisionComplete = ["ACCEPTED", "APPROVED", "PICKUP_SCHEDULED", "RECEIVED", "REFUNDED"]
+    .includes(returnStatus.toUpperCase());
+  const requestedAt = order.returnRequest?.requestedAt
+    ? new Date(order.returnRequest.requestedAt)
+    : null;
+  const requestedAtLabel = requestedAt && !Number.isNaN(requestedAt.getTime())
+    ? requestedAt.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "Not recorded";
+%>
+<div class="shell return-view-page" 
+  data-return-status="<%= returnStatusClass %>"
+  data-order-id="<%= order.orderId %>"
+  data-order-db-id="<%= order._id %>"
+  data-customer-name="<%= order.shippingAddress?.name || '' %>"
+  data-customer-phone="<%= order.shippingAddress?.phone || '' %>"
+  data-customer-address="<%= [order.shippingAddress?.addressLine, order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.pincode].filter(Boolean).join(', ') %>"
+>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>OG_CARS Admin</h1>
+      <p>CONTROL PANEL</p>
+    </div>
+    <nav class="nav" aria-label="Admin navigation">
+      <a href="/admin/home" class="nav-link" data-view="dashboard"><span class="nav-icon"></span> Dashboard</a>
+      <a href="/admin/product" class="nav-link" data-view="products"><span class="nav-icon"></span> Products</a>
+      <a href="/admin/category" class="nav-link" data-view="categories"><span class="nav-icon"></span> Categories</a>
+      <a href="/admin/orders" class="nav-link" data-view="orders"><span class="nav-icon"></span> Orders</a>
+      <a href="/admin/returns" class="nav-link active" data-view="returns" aria-current="page"><span class="nav-icon"></span> Returns</a>
+      <a href="/admin/user" class="nav-link" data-view="users"><span class="nav-icon"></span> Users</a>
+      <a href="/admin/offer" class="nav-link" data-view="offer"><span class="nav-icon"></span> Offer</a>
+      <a href="/admin/coupon" class="nav-link" data-view="coupons"><span class="nav-icon"></span> Coupons</a>
+      <a href="/admin/profile" class="nav-link" data-view="profile"><span class="nav-icon"></span> Profile</a>
+    </nav>
+    <div class="nav-bottom">
+      <a href="/admin/settings" class="nav-link"><span class="nav-icon" aria-hidden="true">⚙</span> Settings</a>
+      <a href="/admin/logout" class="nav-link nav-link-danger"><span class="nav-icon" aria-hidden="true">↪</span> Logout</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="rv-topbar-leading">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Toggle navigation">☰</button>
+        <nav class="rv-breadcrumbs" aria-label="Breadcrumb">
+          <a href="/admin/home">Admin</a><span aria-hidden="true">/</span>
+          <a href="/admin/returns">Returns</a><span aria-hidden="true">/</span>
+          <span aria-current="page">Return details</span>
+        </nav>
+      </div>
+      <a class="rv-back-link" href="/admin/returns">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        Back to Returns
+      </a>
+    </header>
+
+    <main class="content">
+      <!-- <p class="rv-demo-banner" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        Review the request details below. Decision actions are frontend demonstrations and are not saved.
+      </p> -->
+
+      <section class="rv-page-heading" aria-labelledby="pageTitle">
+        <div>
+          <span class="rv-kicker">AFTER-SALES <span aria-hidden="true">/</span> REQUEST REVIEW</span>
+          <h1 id="pageTitle">Return Request Details</h1>
+          <p class="rv-request-id">Order reference <strong>#<%= order.orderId %></strong></p>
+        </div>
+        <span class="rv-status rv-status-<%= returnStatusClass %>" id="pageReturnStatusBadge" data-original-status="<%= returnStatusClass %>" data-original-text="<%= returnStatus.replaceAll('_', ' ') %>">
+          <span class="rv-status-dot" aria-hidden="true"></span>
+          <span class="rv-status-text"><%= returnStatus.replaceAll("_", " ") %></span>
+        </span>
+      </section>
+
+      <div class="rv-content-grid">
+        <section class="rv-card" aria-labelledby="customerTitle">
+          <div class="rv-card-heading">
+            <div class="rv-heading-icon"><span class="material-symbols-outlined" aria-hidden="true">person</span></div>
+            <div><h2 id="customerTitle">Customer information</h2><p>Account and contact details</p></div>
+          </div>
+          <dl class="rv-info-grid">
+            <div><dt>Customer name</dt><dd><%= order.shippingAddress?.name || "Not provided" %></dd></div>
+            <div><dt>Phone number</dt><dd>+91 <%= order.shippingAddress?.phone || "Not provided" %></dd></div>
+            <div><dt>Shipping city</dt><dd><%= order.shippingAddress?.city || "Not provided" %></dd></div>
+            <div><dt>Customer ID</dt><dd class="rv-mono"><%= order.userId || "Not provided" %></dd></div>
+          </dl>
+        </section>
+
+        <section class="rv-card" aria-labelledby="orderTitle">
+          <div class="rv-card-heading">
+            <div class="rv-heading-icon"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span></div>
+            <div><h2 id="orderTitle">Order information</h2><p>Purchase and fulfillment details</p></div>
+          </div>
+          <dl class="rv-info-grid">
+            <div><dt>Order ID</dt><dd><span class="rv-order-id">#<%= order.orderId%></span></dd></div>
+            <% const date = new Date(order.createdAt);
+                const formattedDate = Number.isNaN(date.getTime())
+                  ? "Not recorded"
+                  : date.toLocaleDateString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric"
+                    });
+            %>
+            <div><dt>Order date</dt><dd><%= formattedDate%></dd></div>
+            <div><dt>Order status</dt><dd><%= String(order.orderStatus || "Not provided").replaceAll("_", " ") %></dd></div>
+            <div><dt>Payment method</dt><dd><%= String(order.paymentMethod || "Not provided").toUpperCase() %></dd></div>
+            <div><dt>Payment status</dt><dd id="displayPaymentStatus"><%= String(order.paymentStatus || "Not provided").replaceAll("_", " ") %></dd></div>
+            <div><dt>Delivered on</dt><dd><%= order.deliveredAt ? new Date(order.deliveredAt).toLocaleString("en-IN") : "Not recorded" %></dd></div>
+          </dl>
+        </section>
+
+        <section class="rv-card rv-product-card" aria-labelledby="productTitle">
+          <div class="rv-card-heading">
+            <div class="rv-heading-icon"><span class="material-symbols-outlined" aria-hidden="true">toys</span></div>
+            <div><h2 id="productTitle">Returned product</h2><p>Item included in this request</p></div>
+          </div>
+          <% const requestedItems = Array.isArray(order.returnRequest?.items) ? order.returnRequest.items : []; %>
+          <% if (requestedItems.length) { %>
+            <div class="rv-returned-items">
+              <% requestedItems.forEach((item) => { %>
+                <% const orderedItem = (Array.isArray(order.items) ? order.items : []).find((entry) =>
+                  String(entry._id) === String(item.orderItemId)
+                ); %>
+                <article class="rv-product-layout">
+                  <div class="rv-product-image-wrap">
+                    <% if (orderedItem?.image) { %>
+                      <img class="rv-product-image" src="<%= orderedItem.image %>" alt="<%= item.productName || orderedItem.productName || "Returned product" %>" loading="lazy">
+                    <% } else { %>
+                      <span class="rv-product-placeholder material-symbols-outlined" aria-label="No product image available">toys</span>
+                    <% } %>
+                  </div>
+                  <div class="rv-product-details">
+                    <div class="rv-product-name-block">
+                      <h3><%= item.productName || orderedItem?.productName || "Product details unavailable" %></h3>
+                      <span class="rv-product-id">Product ID: <%= orderedItem?.productId || "Not available" %></span>
+                    </div>
+                    <dl class="rv-info-grid rv-product-facts">
+                      <div><dt>Color</dt><dd><%= orderedItem?.color || "Not available" %></dd></div>
+                      <div><dt>Scale / variant</dt><dd><%= orderedItem?.scale || "Not available" %></dd></div>
+                      <div><dt>Purchased quantity</dt><dd><%= orderedItem?.quantity ?? "Not available" %></dd></div>
+                      <div><dt>Return quantity</dt><dd><%= item.quantity ?? "Not available" %></dd></div>
+                      <div><dt>Unit price</dt><dd><%= orderedItem?.price == null ? "Not available" : `₹${Number(orderedItem.price).toLocaleString("en-IN")}` %></dd></div>
+                      <div class="rv-amount-fact">
+                        <dt>Estimated return amount</dt>
+                        <% const calculatedAmount = returnAmounts.find((entry) => entry.orderItemId === String(item.orderItemId))?.amount; %>
+                        <dd><%= calculatedAmount == null ? "Not available" : `₹${Number(calculatedAmount).toLocaleString("en-IN")}` %></dd>
+                      </div>
+                    </dl>
+                  </div>
+                </article>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <p class="rv-empty-note">No returned items were included in this request.</p>
+          <% } %>
+        </section>
+
+        <section class="rv-card rv-reason-card" aria-labelledby="reasonTitle">
+          <div class="rv-card-heading">
+            <div class="rv-heading-icon"><span class="material-symbols-outlined" aria-hidden="true">chat</span></div>
+            <div><h2 id="reasonTitle">Return reason &amp; evidence</h2><p>Details supplied by the customer</p></div>
+          </div>
+          <dl class="rv-info-grid rv-reason-meta">
+            <div><dt>Reason</dt><dd><%= order.returnRequest?.reason || "Not provided" %></dd></div>
+            <div><dt>Submitted</dt><dd><%= requestedAtLabel %></dd></div>
+          </dl>
+          <div class="rv-comment">
+            <span class="rv-subheading">Customer comments</span>
+            <p><%= order.returnRequest?.notes || "No additional comments provided." %></p>
+          </div>
+          <div class="rv-evidence-section">
+            <span class="rv-subheading">Evidence images</span>
+            <p class="rv-empty-note">No evidence images uploaded.</p>
+          </div>
+        </section>
+
+        <!-- Pickup Schedule Card -->
+        <section class="rv-card rv-pickup-card" id="pickupScheduleSection" aria-labelledby="pickupScheduleTitle">
+          <div class="rv-card-heading">
+            <div class="rv-heading-icon"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span></div>
+            <div>
+              <h2 id="pickupScheduleTitle">Return Pickup Schedule</h2>
+              <p>Logistics dispatch &amp; courier coordination</p>
+            </div>
+            <div class="rv-heading-badge-wrap">
+              <span class="rv-heading-status-badge rv-heading-status-pending" id="pickupCardStatusBadge">
+                <span class="rv-status-dot"></span>
+                <span class="rv-status-label">NOT SCHEDULED</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Empty / Not Scheduled View -->
+          <div class="rv-pickup-empty" id="pickupEmptyState">
+            <div class="rv-empty-icon-wrap">
+              <span class="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
+            </div>
+            <div class="rv-empty-content">
+              <h3>No Pickup Scheduled</h3>
+              <p>Schedule a collection date and assign a courier partner to pick up the returned product from the customer.</p>
+            </div>
+            <button class="rv-button rv-button-accent" id="btnOpenScheduleFromCard" type="button">
+              <span class="material-symbols-outlined" aria-hidden="true">calendar_add_on</span> Schedule Pickup Date
+            </button>
+          </div>
+
+          <!-- Scheduled View (Shown dynamically when pickup data exists) -->
+          <div class="rv-pickup-details" id="pickupDetailsView" hidden>
+            <div class="rv-pickup-banner">
+              <div class="rv-pickup-banner-date">
+                <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                <div>
+                  <span class="rv-pickup-label">Scheduled Pickup Date</span>
+                  <strong class="rv-pickup-value-date" id="displayPickupDate">—</strong>
+                </div>
+              </div>
+              <div class="rv-pickup-banner-slot">
+                <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                <div>
+                  <span class="rv-pickup-label">Time Window</span>
+                  <strong id="displayPickupTimeSlot">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <dl class="rv-info-grid rv-pickup-grid">
+              <div>
+                <dt>Logistics Courier</dt>
+                <dd id="displayPickupCourier">—</dd>
+              </div>
+              <div>
+                <dt>Pickup Tracking / AWB</dt>
+                <dd class="rv-tracking-cell">
+                  <span class="rv-tracking-pill" id="displayPickupTracking">—</span>
+                  <button type="button" class="rv-copy-btn" id="copyTrackingBtn" title="Copy tracking code" aria-label="Copy tracking code">
+                    <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+                  </button>
+                </dd>
+              </div>
+              <div class="rv-pickup-full-col">
+                <dt>Pickup Address</dt>
+                <dd id="displayPickupAddress">—</dd>
+              </div>
+              <div class="rv-pickup-full-col">
+                <dt>Agent Instructions</dt>
+                <dd id="displayPickupNotes" class="rv-notes-text">—</dd>
+              </div>
+              <div>
+                <dt>Customer Contact</dt>
+                <dd id="displayPickupContact">—</dd>
+              </div>
+              <div>
+                <dt>Scheduled On</dt>
+                <dd class="rv-mono" id="displayPickupScheduledAt">—</dd>
+              </div>
+            </dl>
+
+            <div class="rv-pickup-card-actions">
+              <button class="rv-button rv-button-secondary" id="btnReschedulePickup" type="button">
+                <span class="material-symbols-outlined" aria-hidden="true">edit_calendar</span> Reschedule Pickup
+              </button>
+              <button class="rv-button rv-button-danger-outline" id="btnCancelPickup" type="button">
+                <span class="material-symbols-outlined" aria-hidden="true">event_busy</span> Cancel Pickup
+              </button>
+              <button class="rv-button rv-button-primary" id="btnMarkReceived" type="button" hidden>
+                <span class="material-symbols-outlined" aria-hidden="true">inventory</span> Mark return received
+              </button>
+              <button class="rv-button rv-button-accent" id="btnMarkRefunded" type="button" hidden>
+                <span class="material-symbols-outlined" aria-hidden="true">payments</span> Mark refund issued
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="rv-decision-panel" aria-labelledby="decisionTitle" <%= decisionComplete ? "hidden" : "" %>>
+        <div class="rv-decision-copy">
+          <span class="rv-kicker">ADMIN REVIEW &amp; LOGISTICS</span>
+          <h2 id="decisionTitle">Decision &amp; Dispatch</h2>
+          <p>Review the request before recording a decision, or schedule a pickup date for returned product collection.</p>
+          <p class="rv-final-status" id="finalStatusMessage" hidden>
+            This request is already <strong>REQUESTED</strong>. Decision actions are unavailable.
+          </p>
+        </div>
+        <div class="rv-decision-actions" id="decisionActions">
+          <!-- <button class="rv-button rv-button-accent" id="openSchedulePickupModal" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span> Schedule pickup
+          </button> -->
+          <button class="rv-button rv-button-danger" id="openRejectModal" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span> Reject return
+          </button>
+          <button class="rv-button rv-button-primary" id="openApproveModal" type="button">
+            <span class="material-symbols-outlined" aria-hidden="true">check</span> Approve return
+          </button>
+          <a class="rv-button rv-button-secondary" href="/admin/returns">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Returns
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<div class="rv-modal-backdrop" id="approveModal" aria-hidden="true" hidden>
+  <section class="rv-modal" role="dialog" aria-modal="true" aria-labelledby="approveModalTitle" aria-describedby="approveModalMessage" tabindex="-1">
+    <div class="rv-modal-heading">
+      <div class="rv-modal-icon rv-modal-icon-approve"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span></div>
+      <button class="rv-modal-close" type="button" data-close-modal aria-label="Close approval confirmation">close</button>
+    </div>
+    <h2 id="approveModalTitle">Approve this return?</h2>
+    <p id="approveModalMessage">Confirming is for demonstration only. This decision will not be sent to the server or saved.</p>
+    <div class="rv-modal-actions">
+      <button class="rv-button rv-button-secondary" type="button" data-close-modal>Cancel</button>
+      <button class="rv-button rv-button-primary" id="confirmApproval" type="button">Confirm approval</button>
+    </div>
+  </section>
+</div>
+
+<div class="rv-modal-backdrop" id="rejectModal" aria-hidden="true" hidden>
+  <section class="rv-modal" role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle" aria-describedby="rejectModalMessage" tabindex="-1">
+    <div class="rv-modal-heading">
+      <div class="rv-modal-icon rv-modal-icon-reject"><span class="material-symbols-outlined" aria-hidden="true">report</span></div>
+      <button class="rv-modal-close" type="button" data-close-modal aria-label="Close rejection form">close</button>
+    </div>
+    <h2 id="rejectModalTitle">Reject this return?</h2>
+    <p id="rejectModalMessage">Enter a reason for the rejection. This demonstration will not save or send the decision.</p>
+    <label class="rv-field-label" for="rejectionReason">Rejection reason <span aria-hidden="true">*</span></label>
+    <textarea id="rejectionReason" rows="4" maxlength="500" placeholder="Add a reason for the customer..." required aria-describedby="rejectionError"></textarea>
+    <p class="rv-field-error" id="rejectionError" role="alert" hidden>Please enter a rejection reason.</p>
+    <div class="rv-modal-actions">
+      <button class="rv-button rv-button-secondary" type="button" data-close-modal>Cancel</button>
+      <button class="rv-button rv-button-danger" id="confirmRejection" type="button">Confirm rejection</button>
+    </div>
+  </section>
+</div>
+
+<div class="rv-modal-backdrop" id="returnStatusModal" aria-hidden="true" hidden>
+  <section class="rv-modal" role="dialog" aria-modal="true" aria-labelledby="returnStatusModalTitle" aria-describedby="returnStatusModalMessage" tabindex="-1">
+    <div class="rv-modal-heading">
+      <div class="rv-modal-icon rv-modal-icon-approve">
+        <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+      </div>
+      <button class="rv-modal-close" type="button" data-close-modal aria-label="Close return status confirmation">close</button>
+    </div>
+    <h2 id="returnStatusModalTitle">Confirm return update</h2>
+    <p id="returnStatusModalMessage"></p>
+    <div class="rv-modal-actions">
+      <button class="rv-button rv-button-secondary" type="button" data-close-modal>Cancel</button>
+      <button class="rv-button rv-button-primary" id="confirmReturnStatusBtn" type="button">Confirm</button>
+    </div>
+  </section>
+</div>
+
+<div class="rv-modal-backdrop rv-evidence-backdrop" id="evidenceModal" aria-hidden="true" hidden>
+  <section class="rv-evidence-modal" role="dialog" aria-modal="true" aria-label="Evidence image preview" tabindex="-1">
+    <button class="rv-modal-close" type="button" data-close-modal aria-label="Close evidence preview">close</button>
+    <img id="evidencePreviewImage" src="" alt="">
+  </section>
+</div>
+
+<div class="rv-modal-backdrop" id="schedulePickupModal" aria-hidden="true" hidden>
+  <section class="rv-modal rv-pickup-modal" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle" tabindex="-1">
+    <div class="rv-modal-heading">
+      <div class="rv-modal-icon rv-modal-icon-schedule">
+        <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+      </div>
+      <button class="rv-modal-close" type="button" data-close-modal aria-label="Close scheduling modal">close</button>
+    </div>
+    
+    <h2 id="scheduleModalTitle">Schedule Return Pickup</h2>
+    <p>Select a pickup date, time slot window, and assigned courier partner for collecting the returned item.</p>
+
+    <form id="schedulePickupForm" novalidate>
+      <!-- Quick date chips -->
+      <div class="rv-form-group">
+        <label class="rv-field-label">Quick Select Date</label>
+        <div class="rv-date-chips" id="datePresetChips">
+          <button type="button" class="rv-chip" data-days="0">Today</button>
+          <button type="button" class="rv-chip active" data-days="1">Tomorrow</button>
+          <button type="button" class="rv-chip" data-days="2">+2 Days</button>
+          <button type="button" class="rv-chip" data-days="3">+3 Days</button>
+        </div>
+      </div>
+
+      <!-- Pickup Date input -->
+      <div class="rv-form-group">
+        <label class="rv-field-label" for="pickupDateInput">Pickup Date <span aria-hidden="true">*</span></label>
+        <input type="date" id="pickupDateInput" class="rv-input" required aria-describedby="pickupDateError">
+        <p class="rv-field-error" id="pickupDateError" role="alert" hidden></p>
+      </div>
+
+      <!-- Time slot -->
+      <div class="rv-form-group">
+        <label class="rv-field-label" for="pickupSlotSelect">Time Slot Window <span aria-hidden="true">*</span></label>
+        <select id="pickupSlotSelect" class="rv-select" required aria-describedby="pickupSlotError">
+          <option value="" disabled selected>Select preferred time slot</option>
+          <option value="Morning (09:00 AM - 12:00 PM)">Morning (09:00 AM - 12:00 PM)</option>
+          <option value="Afternoon (12:00 PM - 03:00 PM)">Afternoon (12:00 PM - 03:00 PM)</option>
+          <option value="Late Afternoon (03:00 PM - 06:00 PM)">Late Afternoon (03:00 PM - 06:00 PM)</option>
+          <option value="Evening (06:00 PM - 08:00 PM)">Evening (06:00 PM - 08:00 PM)</option>
+        </select>
+        <p class="rv-field-error" id="pickupSlotError" role="alert" hidden></p>
+      </div>
+
+      <!-- Logistics Courier Partner -->
+      <div class="rv-form-group">
+        <label class="rv-field-label" for="pickupCourierSelect">Courier / Logistics Partner <span aria-hidden="true">*</span></label>
+        <select id="pickupCourierSelect" class="rv-select" required aria-describedby="pickupCourierError">
+          <option value="" disabled selected>Assign logistics partner</option>
+          <option value="Delhivery Express">Delhivery Express</option>
+          <option value="Blue Dart Express">Blue Dart Express</option>
+          <option value="Shadowfax Logistics">Shadowfax Logistics</option>
+          <option value="Ecom Express">Ecom Express</option>
+          <option value="OG In-House Logistics">OG In-House Logistics</option>
+        </select>
+        <p class="rv-field-error" id="pickupCourierError" role="alert" hidden></p>
+      </div>
+
+      <!-- Pickup Address (Pre-populated from customer shipping address) -->
+      <div class="rv-form-group">
+        <label class="rv-field-label" for="pickupAddressInput">Pickup Address <span aria-hidden="true">*</span></label>
+        <textarea id="pickupAddressInput" class="rv-textarea" rows="2" placeholder="Full address for courier agent..." required aria-describedby="pickupAddressError"></textarea>
+        <p class="rv-field-error" id="pickupAddressError" role="alert" hidden></p>
+      </div>
+
+      <!-- Contact Phone -->
+      <div class="rv-form-group">
+        <label class="rv-field-label" for="pickupPhoneInput">Customer Contact Phone</label>
+        <input type="tel" id="pickupPhoneInput" class="rv-input" placeholder="e.g. +91 9876543210">
+      </div>
+
+      <!-- Instructions / Notes for Courier -->
+      <div class="rv-form-group">
+        <label class="rv-field-label" for="pickupNotesInput">Instructions for Pickup Agent (Optional)</label>
+        <textarea id="pickupNotesInput" class="rv-textarea" rows="2" maxlength="300" placeholder="e.g. Verify model tag, check physical packaging, inspect seal before receiving."></textarea>
+      </div>
+
+      <div class="rv-modal-actions">
+        <button class="rv-button rv-button-secondary" type="button" data-close-modal>Cancel</button>
+        <button class="rv-button rv-button-accent" id="submitScheduleBtn" type="submit">
+          <span class="material-symbols-outlined btn-icon" aria-hidden="true">check_circle</span>
+          <span class="btn-text">Confirm Schedule</span>
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="rv-modal-backdrop" id="cancelPickupModal" aria-hidden="true" hidden>
+  <section class="rv-modal" role="dialog" aria-modal="true" aria-labelledby="cancelPickupTitle" tabindex="-1">
+    <div class="rv-modal-heading">
+      <div class="rv-modal-icon rv-modal-icon-reject"><span class="material-symbols-outlined" aria-hidden="true">warning</span></div>
+      <button class="rv-modal-close" type="button" data-close-modal aria-label="Close modal">close</button>
+    </div>
+    <h2 id="cancelPickupTitle">Cancel Pickup Schedule?</h2>
+    <p>Are you sure you want to cancel the scheduled pickup for this return? The assigned courier dispatch will be revoked and you can schedule a new date anytime.</p>
+    <div class="rv-modal-actions">
+      <button class="rv-button rv-button-secondary" type="button" data-close-modal>Keep Schedule</button>
+      <button class="rv-button rv-button-danger" id="confirmCancelPickupBtn" type="button">Yes, Cancel Pickup</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+<script src="/js/admin/returnVIew.js" defer></script>
+</body>
+</html>
