@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OG_CARS — Refer & Earn</title>
+
+    <!-- Google Fonts & Material Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/css/user/profile.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+    <link rel="stylesheet" href="/css/user/referEarn.css">
+</head>
+<body class="refer-body">
+
+<div class="dashboard">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <a href="/home" class="back-link">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      BACK TO DASHBOARD
+    </a>
+
+    <nav class="side-nav">  
+      <a href="/profile" class="nav-item" data-panel="profile">
+        <span class="nav-bar"></span>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+        USER PROFILE
+      </a>
+
+      <a href="/change-password" class="nav-item" data-panel="password">
+        <span class="nav-bar"></span>
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.5 12.5L20 3M20 3v5M20 3h-5"/></svg>
+        CHANGE PASSWORD
+      </a>
+
+      <a href="/address" class="nav-item" data-panel="address">
+        <span class="nav-bar"></span>
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        USER ADDRESS
+      </a>
+
+      <a href="/user/order" class="nav-item" data-panel="orders">
+        <span class="nav-bar"></span>
+        <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>
+        VIEW ORDERS
+      </a>
+
+      <a href="/wishlist" class="nav-item" data-panel="watchlist">
+        <span class="nav-bar nav-bar-pink"></span>
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.3 2 4.5 5.7 4c2-.3 3.9.7 6.3 3.2C14.4 4.7 16.3 3.7 18.3 4c3.7.5 5.3 4.3 3.7 7.7C19.5 16.1 12 21 12 21z"/></svg>
+        WATCHLIST
+      </a>
+
+      <a href="/user/wellet" class="nav-item" data-panel="wallet">
+        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M17 15h1"/></svg>
+        WALLET
+      </a>
+
+      <a href="/refer-earn" class="nav-item active" data-panel="referral">
+        <span class="nav-bar"></span>
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="19" cy="8" r="2"/></svg>
+        REFER & EARN
+      </a>
+
+      <a href="#" class="nav-item" data-panel="logout" id="logoutBtn">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        LOGOUT
+      </a>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN REFER & EARN PANEL ===== -->
+  <main class="panel refer-panel">
+
+    <!-- Top Header -->
+    <div class="refer-header">
+      <div class="refer-title-group">
+        <div class="refer-badge">
+          <span class="pulse-dot"></span>
+          CREW RECRUITMENT PROGRAM
+        </div>
+        <h1 class="panel-title refer-main-title">REFER & EARN</h1>
+        <p class="refer-subtitle">
+          Recruit fellow racers to OG_CARS. They get an instant <strong>10% OFF</strong> welcome bonus on their first order, and you earn <strong>₹500 Wallet Cash</strong> as soon as their ride arrives!
+        </p>
+      </div>
+      <div class="refer-header-action">
+        <a href="/user/wellet" class="btn-wallet-link">
+          <span class="material-symbols-outlined">account_balance_wallet</span>
+          <span>VIEW WALLET</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <!-- Hero Showcase Card -->
+    <div class="refer-hero-card">
+      <div class="hero-glow-layer"></div>
+      <div class="hero-content">
+        <div class="hero-text-side">
+          <span class="hero-chip">OCTANE SQUAD INVITATION</span>
+          <h2 class="hero-headline">Earn ₹500 For Every Driver You Bring To The Grid</h2>
+          <p class="hero-desc">
+            No limits, no caps. Fuel your OG Garage balance with pure store credit on every completed friend referral.
+          </p>
+          <div class="hero-perks">
+            <div class="perk-pill">
+              <span class="material-symbols-outlined perk-icon">bolt</span>
+              <span>Instant Wallet Credit</span>
+            </div>
+            <div class="perk-pill">
+              <span class="material-symbols-outlined perk-icon">percent</span>
+              <span>10% Off For Friends</span>
+            </div>
+            <div class="perk-pill">
+              <span class="material-symbols-outlined perk-icon">all_inclusive</span>
+              <span>Unlimited Invites</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual-side">
+          <div class="bounty-orb">
+            <span class="orb-sub">YOU RECEIVE</span>
+            <span class="orb-amount">₹500</span>
+            <span class="orb-label">PER RACER</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Code & Link Sharing Section -->
+    <div class="refer-share-grid">
+
+      <!-- Referral Code Box -->
+      <%
+        const safeUser = locals.user || {};
+        let codeName = 'RACER77';
+        if (safeUser.name) {
+          codeName = safeUser.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 5).toUpperCase() + '77';
+        }
+        const refCode = 'OG-' + codeName;
+        const refLink = 'https://ogcars.com/signup?ref=' + refCode;
+      %>
+
+      <div class="share-card">
+        <div class="share-card-header">
+          <div class="card-icon-wrap">
+            <span class="material-symbols-outlined">badge</span>
+          </div>
+          <div>
+            <h3 class="share-card-title">YOUR PILOT REFERRAL CODE</h3>
+            <p class="share-card-desc">Your friends can paste this during registration or checkout.</p>
+          </div>
+        </div>
+
+        <div class="code-box-wrapper">
+          <div class="code-display" id="refCodeText"><%= reffercode %></div>
+          <button type="button" class="btn-copy-code" id="copyCodeBtn" aria-label="Copy Referral Code">
+            <span class="material-symbols-outlined copy-icon">content_copy</span>
+            <span class="copy-label">COPY CODE</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Share Link Box -->
+      <!-- <div class="share-card">
+        <div class="share-card-header">
+          <div class="card-icon-wrap">
+            <span class="material-symbols-outlined">link</span>
+          </div>
+          <div>
+            <h3 class="share-card-title">UNIQUE INVITE LINK</h3>
+            <p class="share-card-desc">Direct invite with your promo code automatically applied.</p>
+          </div>
+        </div>
+
+        <div class="link-box-wrapper">
+          <input type="text" class="link-input" id="refLinkInput" value="<%= refLink %>" readonly>
+          <button type="button" class="btn-copy-link" id="copyLinkBtn" aria-label="Copy Invite Link">
+            <span class="material-symbols-outlined copy-icon">content_copy</span>
+            <span class="copy-label">COPY</span>
+          </button>
+        </div>
+      </div> -->
+
+    </div>
+
+    <!-- Social Share Channel Bar -->
+    <div class="social-share-strip">
+      <span class="social-label">QUICK SHARE TO YOUR CREW:</span>
+      <div class="social-btn-group">
+        <button type="button" class="social-btn btn-whatsapp" id="shareWhatsapp" title="Share via WhatsApp">
+          <svg viewBox="0 0 24 24"><path d="M20.5 3.5A11.9 11.9 0 0 0 12 0C5.4 0 0 5.4 0 12c0 2.1.5 4.1 1.6 6L.5 24l6.2-1.6A11.9 11.9 0 0 0 12 24c6.6 0 12-5.4 12-12 0-3.2-1.3-6.2-3.5-8.5zm-8.5 18.5c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.4 0-5.5 4.5-10 10-10s10 4.5 10 10-4.5 10-10 10zm5.5-7.5c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.7l.5-.6c.2-.2.2-.4.1-.6s-.7-1.7-1-2.3c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.9 1.2 3.3 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.3 1.4.6 1.9.7.8.3 1.5.2 2.1.1.7-.1 1.8-.7 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.2-.4-.3-.7-.5z"/></svg>
+          <span>WhatsApp</span>
+        </button>
+
+        <button type="button" class="social-btn btn-telegram" id="shareTelegram" title="Share via Telegram">
+          <svg viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.6 0 12 0zm5.6 8.2l-1.9 9.1c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2-.1-.3-.3-.2L8.5 13.5l-2.8-.9c-.6-.2-.6-.6.1-.9l11-4.2c.5-.2.9.1.8.7z"/></svg>
+          <span>Telegram</span>
+        </button>
+
+        <button type="button" class="social-btn btn-twitter" id="shareTwitter" title="Share on X">
+          <svg viewBox="0 0 24 24"><path d="M18.2 2.3h3.4L14.2 11l8.7 10.7H16l-5.4-6.4-6.2 6.4H1L9 11.8.8 2.3h7.1l4.8 5.8 5.5-5.8zm-1.2 17.1h1.9L6.8 4.2H4.8l12.2 15.2z"/></svg>
+          <span>X / Twitter</span>
+        </button>
+
+        <button type="button" class="social-btn btn-email" id="shareEmail" title="Share via Email">
+          <span class="material-symbols-outlined">mail</span>
+          <span>Email</span>
+        </button>
+
+        <button type="button" class="social-btn btn-native-share" id="shareNative" title="More Share Options">
+          <span class="material-symbols-outlined">share</span>
+          <span>More</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Performance Cards -->
+    <div class="refer-stats-grid">
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">TOTAL EARNED</span>
+          <span class="stat-icon-badge icon-green">
+            <span class="material-symbols-outlined">savings</span>
+          </span>
+        </div>
+        <div class="stat-number">₹2,500</div>
+        <div class="stat-meta text-success">
+          <span class="material-symbols-outlined meta-arrow">trending_up</span>
+          <span>5 Friends Completed</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">CREW RECRUITED</span>
+          <span class="stat-icon-badge icon-blue">
+            <span class="material-symbols-outlined">group_add</span>
+          </span>
+        </div>
+        <div class="stat-number" id="statsInvitedCount">8</div>
+        <div class="stat-meta text-muted">
+          <span>Total registered friends</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">PENDING REWARDS</span>
+          <span class="stat-icon-badge icon-amber">
+            <span class="material-symbols-outlined">hourglass_top</span>
+          </span>
+        </div>
+        <div class="stat-number">₹1,000</div>
+        <div class="stat-meta text-warning">
+          <span>2 Orders in delivery</span>
+        </div>
+      </div>
+
+      <!-- <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">SQUAD RANK</span>
+          <span class="stat-icon-badge icon-purple">
+            <span class="material-symbols-outlined">military_tech</span>
+          </span>
+        </div>
+        <div class="stat-number">TIER II</div>
+        <div class="stat-meta text-primary">
+          <span>Crew Captain (+10% Bonus)</span>
+        </div>
+      </div> -->
+
+    </div>
+
+    <!-- Milestone Gamification Tier -->
+    <!-- <div class="tier-progress-card">
+      <div class="tier-header">
+        <div>
+          <span class="tier-pill">SQUAD REWARD TIERS</span>
+          <h3 class="tier-title">Crew Captain Status</h3>
+        </div>
+        <div class="tier-next-goal">
+          <span>Next Rank: <strong>Apex Syndicate</strong> (10 Invites)</span>
+        </div>
+      </div>
+
+      <div class="tier-progress-track">
+        <div class="tier-progress-fill" style="width: 80%;"></div>
+      </div>
+
+      <div class="tier-steps">
+        <div class="tier-step completed">
+          <div class="step-marker">
+            <span class="material-symbols-outlined">check</span>
+          </div>
+          <span class="step-title">ROOKIE</span>
+          <span class="step-sub">1-3 Invites (₹500/ea)</span>
+        </div>
+
+        <div class="tier-step current">
+          <div class="step-marker">
+            <span class="material-symbols-outlined">sports_score</span>
+          </div>
+          <span class="step-title">CAPTAIN (CURRENT)</span>
+          <span class="step-sub">4-9 Invites (₹650/ea)</span>
+        </div>
+
+        <div class="tier-step locked">
+          <div class="step-marker">
+            <span class="material-symbols-outlined">lock</span>
+          </div>
+          <span class="step-title">APEX SYNDICATE</span>
+          <span class="step-sub">10+ Invites (₹1,000/ea)</span>
+        </div>
+      </div>
+    </div> -->
+
+    <!-- How It Works Section -->
+    <div class="how-it-works-section">
+      <h2 class="section-title">
+        <span class="material-symbols-outlined section-icon">rocket_launch</span>
+        HOW IT WORKS IN 3 STEPS
+      </h2>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-number-tag">01</div>
+          <div class="step-icon-wrap">
+            <span class="material-symbols-outlined">share</span>
+          </div>
+          <h3 class="step-heading">SEND PILOT INVITE</h3>
+          <p class="step-text">
+            Transmit your unique pilot referral code or squad link to friends via WhatsApp, social channels, or direct comms.
+          </p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number-tag">02</div>
+          <div class="step-icon-wrap">
+            <span class="material-symbols-outlined">shopping_cart_checkout</span>
+          </div>
+          <h3 class="step-heading">THEY GEAR UP</h3>
+          <p class="step-text">
+            Your friend signs up using your code and instantly unlocks <strong>10% OFF</strong> their very first vehicle, performance part, or accessory purchase.
+          </p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number-tag">03</div>
+          <div class="step-icon-wrap">
+            <span class="material-symbols-outlined">payments</span>
+          </div>
+          <h3 class="step-heading">CLAIM ₹500 BOUNTY</h3>
+          <p class="step-text">
+            The moment their order is confirmed and delivered, <strong>₹500 Wallet Credit</strong> drops right into your OG Wallet to spend anytime!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Direct Invite Form (Frontend Simulated) -->
+    <!-- <div class="quick-invite-card">
+      <div class="quick-invite-header">
+        <div class="invite-icon-circle">
+          <span class="material-symbols-outlined">send</span>
+        </div>
+        <div>
+          <h3 class="quick-title">TRANSMIT INSTANT INVITATION</h3>
+          <p class="quick-sub">Enter your friend's email address below and we'll send them a custom squad invite link.</p>
+        </div>
+      </div>
+
+      <form id="quickInviteForm" class="quick-form">
+        <div class="input-with-button">
+          <span class="material-symbols-outlined input-lead-icon">mail</span>
+          <input type="email" id="inviteEmailInput" placeholder="Enter friend's email address (e.g. pilot@speedway.com)" required autocomplete="off">
+          <button type="submit" class="btn-send-invite" id="sendInviteBtn">
+            <span class="material-symbols-outlined btn-icon">send</span>
+            <span>SEND INVITE</span>
+          </button>
+        </div>
+        <p class="form-feedback" id="inviteFeedback"></p>
+      </form>
+    </div> -->
+
+    <!-- Referral History / Activity Table -->
+    <!-- <div class="history-section">
+      <div class="history-header">
+        <div>
+          <h2 class="section-title">
+            <span class="material-symbols-outlined section-icon">history</span>
+            RECRUITMENT LOG & ACTIVITY
+          </h2>
+          <p class="history-subtitle">Track your referred pilots, their order milestones, and your bounty status.</p>
+        </div> -->
+
+        <!-- Filter Controls -->
+        <!-- <div class="history-controls">
+          <div class="history-search">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" id="historySearchInput" placeholder="Filter by name or email..." autocomplete="off">
+          </div>
+
+          <div class="history-filter-tabs">
+            <button type="button" class="tab-btn active" data-filter="all">ALL (8)</button>
+            <button type="button" class="tab-btn" data-filter="completed">REWARDED (5)</button>
+            <button type="button" class="tab-btn" data-filter="pending">IN PROGRESS (3)</button>
+          </div>
+        </div>
+      </div> -->
+
+      <!-- Activity Table -->
+      <!-- <div class="table-responsive">
+        <table class="activity-table">
+          <thead>
+            <tr>
+              <th>PILOT RECRUIT</th>
+              <th>DATE INVITED</th>
+              <th>CHANNEL</th>
+              <th>ORDER STATUS</th>
+              <th>YOUR REWARD</th>
+            </tr>
+          </thead> -->
+          <!-- <tbody id="activityTableBody">
+            <tr data-status="completed">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar">AR</div>
+                  <div>
+                    <span class="pilot-name">Alex Rivera</span>
+                    <span class="pilot-email">alex.r***@gmail.com</span>
+                  </div>
+                </div>
+              </td>
+              <td>12 Nov 2026</td>
+              <td><span class="channel-tag tag-whatsapp">WhatsApp</span></td>
+              <td><span class="status-badge badge-delivered">Delivered</span></td>
+              <td><span class="reward-tag tag-credited">+ ₹500 CREDITED</span></td>
+            </tr> -->
+
+            <!-- <tr data-status="completed">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar">DT</div>
+                  <div>
+                    <span class="pilot-name">Dominic Toretto</span>
+                    <span class="pilot-email">dom***@fastline.com</span>
+                  </div>
+                </div>
+              </td>
+              <td>08 Nov 2026</td>
+              <td><span class="channel-tag tag-link">Direct Link</span></td>
+              <td><span class="status-badge badge-delivered">Delivered</span></td>
+              <td><span class="reward-tag tag-credited">+ ₹500 CREDITED</span></td>
+            </tr> -->
+
+            <!-- <tr data-status="pending">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar avatar-amber">MV</div>
+                  <div>
+                    <span class="pilot-name">Marcus Vance</span>
+                    <span class="pilot-email">marcus.v***@yahoo.com</span>
+                  </div>
+                </div>
+              </td>
+              <td>05 Nov 2026</td>
+              <td><span class="channel-tag tag-telegram">Telegram</span></td>
+              <td><span class="status-badge badge-transit">In Transit</span></td>
+              <td><span class="reward-tag tag-pending">₹500 PENDING</span></td>
+            </tr> -->
+
+            <!-- <tr data-status="completed">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar">BO</div>
+                  <div>
+                    <span class="pilot-name">Brian O'Conner</span>
+                    <span class="pilot-email">skyline***@racer.org</span>
+                  </div>
+                </div>
+              </td>
+              <td>01 Nov 2026</td>
+              <td><span class="channel-tag tag-link">Direct Link</span></td>
+              <td><span class="status-badge badge-delivered">Delivered</span></td>
+              <td><span class="reward-tag tag-credited">+ ₹500 CREDITED</span></td>
+            </tr>
+
+            <tr data-status="pending">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar avatar-blue">SC</div>
+                  <div>
+                    <span class="pilot-name">Sarah Connor</span>
+                    <span class="pilot-email">sarah***@cyber.io</span>
+                  </div>
+                </div>
+              </td>
+              <td>28 Oct 2026</td>
+              <td><span class="channel-tag tag-email">Email</span></td>
+              <td><span class="status-badge badge-ordered">Order Placed</span></td>
+              <td><span class="reward-tag tag-pending">₹500 PENDING</span></td>
+            </tr> --> 
+
+            <!-- <tr data-status="completed">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar">KC</div>
+                  <div>
+                    <span class="pilot-name">Kenji Takahashi</span>
+                    <span class="pilot-email">kenji***@tokyodrift.jp</span>
+                  </div>
+                </div>
+              </td>
+              <td>22 Oct 2026</td>
+              <td><span class="channel-tag tag-twitter">X / Twitter</span></td>
+              <td><span class="status-badge badge-delivered">Delivered</span></td>
+              <td><span class="reward-tag tag-credited">+ ₹500 CREDITED</span></td>
+            </tr>
+
+            <tr data-status="completed">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar">HR</div>
+                  <div>
+                    <span class="pilot-name">Han Lue</span>
+                    <span class="pilot-email">han.rx7***@garage.com</span>
+                  </div>
+                </div>
+              </td>
+              <td>18 Oct 2026</td>
+              <td><span class="channel-tag tag-whatsapp">WhatsApp</span></td>
+              <td><span class="status-badge badge-delivered">Delivered</span></td>
+              <td><span class="reward-tag tag-credited">+ ₹500 CREDITED</span></td>
+            </tr> -->
+
+            <!-- <tr data-status="pending">
+              <td>
+                <div class="pilot-cell">
+                  <div class="pilot-avatar avatar-purple">LR</div>
+                  <div>
+                    <span class="pilot-name">Letty Ortiz</span>
+                    <span class="pilot-email">letty.speed***@road.com</span>
+                  </div>
+                </div>
+              </td>
+              <td>14 Oct 2026</td>
+              <td><span class="channel-tag tag-link">Direct Link</span></td>
+              <td><span class="status-badge badge-signedup">Signed Up</span></td>
+              <td><span class="reward-tag tag-pending">Awaiting Order</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div> -->
+
+    <!-- FAQ Accordion -->
+    <!-- <div class="refer-faq-section">
+      <h2 class="section-title">
+        <span class="material-symbols-outlined section-icon">help_outline</span>
+        FREQUENTLY ASKED QUESTIONS
+      </h2>
+
+      <div class="faq-accordion">
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>How many friends can I invite to OG_CARS?</span>
+            <span class="material-symbols-outlined faq-arrow">expand_more</span>
+          </button>
+          <div class="faq-answer">
+            <p>There is absolutely no cap! You can invite as many fellow pilots, friends, or family members as you like. In fact, the more friends you refer, the higher your Squad Rank climbs, unlocking up to ₹1,000 per referral.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>When is my ₹500 referral bonus credited to my wallet?</span>
+            <span class="material-symbols-outlined faq-arrow">expand_more</span>
+          </button>
+          <div class="faq-answer">
+            <p>Your referral earnings are automatically deposited into your OG Wallet as soon as your friend's first order is marked as delivered and passes the standard return verification window.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>Where can I spend my referral wallet money?</span>
+            <span class="material-symbols-outlined faq-arrow">expand_more</span>
+          </button>
+          <div class="faq-answer">
+            <p>Your wallet funds function like pure cash on OG_CARS. You can spend them on any performance car parts, garage accessories, service reservations, or brand new vehicles at checkout.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>What discount does my friend get when they use my code?</span>
+            <span class="material-symbols-outlined faq-arrow">expand_more</span>
+          </button>
+          <div class="faq-answer">
+            <p>Your invited friend receives an instant 10% discount voucher applied automatically to their first checkout, helping them kickstart their garage upgrade with big savings.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-question">
+            <span>Can my friend combine the referral coupon with store sales?</span>
+            <span class="material-symbols-outlined faq-arrow">expand_more</span>
+          </button>
+          <div class="faq-answer">
+            <p>Yes! The 10% welcome bonus stacks with store discounts and seasonal offers, allowing your referred friends to maximize their launch savings.</p>
+          </div>
+        </div>
+      </div>
+    </div> -->
+
+    <!-- Terms Summary -->
+    <div class="terms-card">
+      <div class="terms-header">
+        <span class="material-symbols-outlined terms-icon">gavel</span>
+        <h4>PROGRAM TERMS & CONDITIONS SUMMARY</h4>
+      </div>
+      <ul class="terms-list">
+        <li>Referral bonuses apply strictly to new user accounts making their first verified purchase on OG_CARS.</li>
+        <li>Self-referrals, fake email registrations, and duplicate accounts violate our Fair Play Policy and result in forfeiture of referral wallet credits.</li>
+        <li>Wallet credits received from referrals do not expire and can be used seamlessly alongside any active checkout promotion.</li>
+        <li>OG_CARS reserves the right to modify or adjust bounty reward tiers during special racing events and holiday seasons.</li>
+      </ul>
+    </div>
+
+  </main>
+</div>
+
+<!-- =========================================================
+     LOGOUT CONFIRM MODAL (Standard across account pages)
+========================================================== -->
+<div class="modal-overlay" id="logoutModalOverlay">
+  <div class="modal-box modal-danger" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+    <div class="modal-header">
+      <h2 id="logoutModalTitle">LOGOUT</h2>
+      <button type="button" class="modal-close" id="logoutModalCloseBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p class="modal-danger-text">
+      Are you sure you want to logout from your account?
+    </p>
+    <form id="logoutForm" action="/logout" method="POST">
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="logoutModalCancelBtn">CANCEL</button>
+        <button type="submit" class="btn-save btn-delete-confirm">LOGOUT</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Toast Script & Custom Refer Script -->
+<script src="/js/user/toast.js"></script>
+<script src="/js/user/referEarn.js"></script>
+
+</body>
+</html>

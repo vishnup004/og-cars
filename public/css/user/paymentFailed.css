@@ -1,0 +1,192 @@
+.payment-failed-page {
+  display: grid;
+  min-height: min(760px, calc(100vh - 76px));
+  place-items: center;
+  padding: 48px 20px 72px;
+}
+
+.payment-failed-card {
+  width: min(100%, 600px);
+  padding: clamp(26px, 6vw, 52px);
+  border: 1px solid rgba(255, 104, 104, .2);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(214, 67, 74, .11), transparent 48%),
+    rgba(17, 24, 37, .94);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .34);
+  text-align: center;
+}
+
+.payment-failed-icon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 22px;
+  place-items: center;
+  border: 1px solid rgba(255, 104, 104, .38);
+  border-radius: 50%;
+  background: rgba(215, 66, 75, .13);
+  color: #ff777d;
+}
+
+.payment-failed-icon .material-symbols-outlined {
+  font-size: 40px;
+  font-weight: 500;
+}
+
+.payment-failed-eyebrow {
+  margin: 0 0 10px;
+  color: #ff858a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.payment-failed-card h1 {
+  margin: 0;
+  color: #f5f6fb;
+  font-family: var(--font-display, "Montserrat"), sans-serif;
+  font-size: clamp(25px, 5vw, 36px);
+  font-weight: 800;
+  line-height: 1.18;
+}
+
+.payment-failed-description {
+  max-width: 430px;
+  margin: 15px auto 26px;
+  color: #aeb8ca;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.payment-failed-order {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 15px;
+  border: 1px solid rgba(151, 170, 197, .13);
+  border-radius: 10px;
+  background: rgba(6, 12, 21, .45);
+  color: #aeb8ca;
+  font-size: 12px;
+  text-align: left;
+}
+
+.payment-failed-order + .payment-failed-order {
+  margin-top: 8px;
+}
+
+.payment-failed-order strong {
+  color: #f0f3fb;
+  font-weight: 700;
+}
+
+.payment-failed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255, 192, 106, .18);
+  border-radius: 10px;
+  background: rgba(218, 145, 48, .07);
+  color: #d3b88f;
+  text-align: left;
+}
+
+.payment-failed-notice .material-symbols-outlined {
+  flex: 0 0 auto;
+  color: #ffc06a;
+  font-size: 19px;
+}
+
+.payment-failed-notice p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.payment-failed-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.payment-failed-retry,
+.payment-failed-secondary {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.payment-failed-retry {
+  border: 1px solid #68c7f1;
+  background: #52bce9;
+  color: #07131d;
+}
+
+.payment-failed-retry:hover {
+  transform: translateY(-1px);
+  background: #76d0f7;
+}
+
+.payment-failed-retry .material-symbols-outlined {
+  font-size: 19px;
+}
+
+.payment-failed-retry.is-loading {
+  pointer-events: none;
+  opacity: .75;
+}
+
+.payment-failed-secondary {
+  border: 1px solid rgba(151, 170, 197, .19);
+  background: rgba(255, 255, 255, .025);
+  color: #d5dced;
+}
+
+.payment-failed-secondary:hover {
+  border-color: rgba(151, 170, 197, .42);
+  background: rgba(255, 255, 255, .06);
+}
+
+.payment-failed-help {
+  margin: 22px 0 0;
+  color: #8793a7;
+  font-size: 11px;
+}
+
+.payment-failed-help a {
+  color: #72c9f0;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.payment-failed-help a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+  .payment-failed-page {
+    min-height: calc(100vh - 64px);
+    padding: 28px 14px 44px;
+  }
+
+  .payment-failed-card {
+    padding: 26px 19px;
+    border-radius: 16px;
+  }
+
+  .payment-failed-order {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}

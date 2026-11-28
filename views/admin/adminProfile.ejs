@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Profile | OG_CARS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin/adminProfile.css">
+  <style>
+    /* Minimal styling for a clean profile view */
+    body {font-family: 'Inter', sans-serif; background:#f5f5f5; margin:0; display:flex; justify-content:center; align-items:center; height:100vh;}
+    .profile-card {background:#fff; padding:2rem; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.1); width:320px; text-align:center;}
+    .avatar {width:80px; height:80px; border-radius:50%; background:#080c14; color:#fff; font-size:2rem; line-height:80px; margin:0 auto 1rem;}
+    .profile-card h2 {margin:0.5rem 0;}
+    .profile-card p {margin:0.25rem 0; color:#555;}
+    .status {font-size:0.9rem; color:#28a745;}
+  </style>
+</head>
+<body>
+  <div class="profile-card">
+    <div class="avatar" id="profileAvatar">AD</div>
+    <h2 id="profileDisplayName">Administrator</h2>
+    <p id="profileDisplayEmail">admin@ogcars.com</p>
+    <p class="status"><span aria-hidden="true">✓</span> Active</p>
+    <!-- Sensitive data only: name and email. No form or backend calls. -->
+  </div>
+</body>
+</html>
