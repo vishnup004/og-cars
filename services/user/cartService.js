@@ -10,7 +10,7 @@ export const createNewCart = async (data) => {
         const result = await cartModel.create({
             userId : data.userId,
             items : [{
-                productId : data.prodcutId,
+                productId : data.productId,
                 productName : data.productName,
                 quantity : data.quantity,
                 color : data.color,

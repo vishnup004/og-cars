@@ -3,12 +3,18 @@ import { productModel } from "../../models/product.js"
 
 export const productListing = async (req, res) => {
     try {
-        const limit = 5;
-        const searchValue = req.query.search;
-        const filterCategory = req.query.category ? req.query.category.trim() : "";
+        const limit = 6;
+        const searchValue = req.query.search?.trim() || "";
+        let filterCategory = req.query.category || [];
         const minPrice = req.query.minPrice ?? 0;
         const maxPrice = req.query.maxPrice ?? 0;
         const sort = req.query.sort;
+
+        if(!Array.isArray(filterCategory)) {
+            filterCategory = filterCategory.split(",")
+        }
+
+        filterCategory = filterCategory.map(category => category.trim()).filter(category => category !== "")
 
         const category = await categoryModal.find({status : "active"});
         
@@ -25,8 +31,10 @@ export const productListing = async (req, res) => {
            query.productName = {$regex : searchValue, $options : "i"}
         }
 
-        if(filterCategory){
-            query.category = filterCategory;
+        if(filterCategory.length > 0){
+            query.category = {
+                $in : filterCategory
+            }
         }
         
         let sortQuery = {createdAt : -1};
@@ -53,11 +61,15 @@ export const productListing = async (req, res) => {
 
         if(page > totalPages) page = totalPages
         else if(page < 1) page = 1
-
+ 
         const skip = (page - 1) * limit; 
         console.log("filter value :", filterCategory)
         console.log("quer :", query)
-        const products = await productModel.find(query).sort(sortQuery).limit(limit).skip(skip);
+        const products = await productModel
+        .find(query)
+        .sort(sortQuery)
+        .limit(limit)
+        .skip(skip);
        
         const ajex = req.headers["x-requested-with"] === "XMLHttpRequest";
         if(ajex){

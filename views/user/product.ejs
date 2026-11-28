@@ -10,6 +10,7 @@
       <link rel="stylesheet" href="/css/user/home.css">
       <link rel="stylesheet" href="/css/user/product.css">
       <link rel="stylesheet" href="/css/user/cart.css">
+      <link rel="stylesheet" href="/css/user/common-ui.css">
 
       <title><%= product.productName %></title>
   </head>
@@ -21,7 +22,7 @@
       <div class="brand">OG_CARS</div>
       <div class="nav-links">
         <a class="nav-link" href="/home">Shop</a>
-        <a class="nav-link active" href="/category">Categories</a>
+        <a class="nav-link active" href="/category" aria-current="page">Categories</a>
         <a class="nav-link" href="#">About</a>
         <a class="nav-link" href="#">Faq</a>
       </div>
@@ -30,17 +31,18 @@
           <button class="icon-btn" aria-label="Search">
             <span class="material-symbols-outlined">search</span>
           </button>
-          <a href="/user/wishlist" class="icon-btn" aria-label="Wishlist">
+          <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
             <span class="material-symbols-outlined">favorite_border</span>
+            <span class="wishlist-dot" aria-hidden="true"></span>
           </a>
           <a href="/mainCart" class="icon-btn icon-btn-cart" aria-label="Cart">
             <span class="material-symbols-outlined">shopping_cart</span>
             <span class="cart-dot"></span>
           </a>
-          <a href="/profile" class="icon-btn" aria-label="Account" class="profileBt" id="profile-button">
+          <a href="/profile" class="icon-btn profileBt" aria-label="Account" id="profile-button">
             <span class="material-symbols-outlined">person</span>
           </a>
-          <button class="icon-btn menu-btn" aria-label="Menu">
+          <button class="icon-btn menu-btn" type="button" aria-label="Menu">
             <span class="material-symbols-outlined">menu</span>
           </button>
         </div>
@@ -168,7 +170,7 @@
           <div class="pdp-purchase-row">
             <div class="pdp-qty-box">
               <button class="pdp-qty-btn" id="pdp-qty-minus" aria-label="Decrease quantity">-</button>
-              <input type="text" class="pdp-qty-input" id="pdp-qty-input" value="1" inputmode="numeric" aria-label="Quantity">
+              <input type="number" class="pdp-qty-input" id="pdp-qty-input" value="1" min="1" max="5" step="1" inputmode="numeric" aria-label="Quantity">
               <button class="pdp-qty-btn" id="pdp-qty-plus" aria-label="Increase quantity">+</button>
             </div>
             <button class="btn btn-primary pdp-add-cart" id="pdp-add-cart" data-product-id="<%= product._id %>">
@@ -243,11 +245,16 @@
         <div class="product-grid pdp-related-grid">
         <% relatedProducts.forEach( product => { %>
           
-          <a class="product-card pdp-related-card" href="/product/<%= product._id %>">
+          <div class="product-card pdp-related-card">
             <div class="product-media">
-              <img class="product-img" alt="Rofun BAJA 5SC" src="<%= product.images[0] %>">
+              <a class="pdp-related-image-link" href="/product/<%= product._id %>">
+                <img class="product-img" alt="<%= product.productName %>" src="<%= product.images[0] %>">
+              </a>
+              <button class="product-wishlist-btn" type="button" aria-label="Add <%= product.productName %> to wishlist" data-product-id="<%= product._id %>">
+                <span class="material-symbols-outlined">favorite_border</span>
+              </button>
             </div>
-            <div class="product-body cat-product-body">
+            <a class="product-body cat-product-body pdp-related-body" href="/product/<%= product._id %>">
               <h3 class="product-name cat-product-name"><%= product.productName %></h3>
               <div class="pdp-related-rating">
                 <span class="material-symbols-outlined star-filled">star</span>
@@ -259,8 +266,8 @@
               <div class="price-row">
                 <span class="price">₹<%= product.price %></span>
               </div>
-            </div>
-          </a>
+            </a>
+          </div>
           <% }) %>
         </div>
         
@@ -367,5 +374,6 @@
   </aside>
   <script src="/js/user/product.js"></script>
   <script src="/js/user/cart.js"></script>
+  <script src="/js/user/cartCount.js"></script>
   </body>
   </html>

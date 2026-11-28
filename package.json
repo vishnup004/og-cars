@@ -13,6 +13,7 @@
   "dependencies": {
     "@tailwindcss/cli": "^4.3.3",
     "bcrypt": "^6.0.0",
+    "connect-flash": "^0.1.1",
     "dotenv": "^17.4.2",
     "ejs": "^6.0.1",
     "express": "^5.2.1",
@@ -28,7 +29,6 @@
     "passport-google-oauth20": "^2.0.0",
     "tailwindcss": "^4.3.3"
   },
-  "devDependencies": {},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vishnup004/og-cars.git"

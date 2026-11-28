@@ -160,7 +160,9 @@
         function renderCartDot() {
             if (!cartDot) return;
             const count = cartState.items.reduce((sum, i) => sum + i.quantity, 0);
-            cartDot.hidden = count === 0;
+            cartDot.textContent = count > 99 ? "99+" : String(count);
+            cartDot.hidden = false;
+            window.dispatchEvent(new CustomEvent("cart:updated", { detail: { count } }));
         }
 
         function renderAll() {
@@ -189,6 +191,7 @@
         const plus = row.querySelector(
             ".cart-item-qty-plus"
         );
+        const item = cartState.items.find((cartItem) => cartItem._id === itemId);
 
         const remove = row.querySelector(
             ".cart-item-remove"
@@ -206,8 +209,8 @@
             removeItem(itemId);
         });
 
-        // Disable + button when total reaches 5
-        plus.disabled = totalQuantity >= MAX_QTY;
+        // Disable + when either the cart limit or this variant's stock is reached.
+        plus.disabled = totalQuantity >= MAX_QTY || Number(item?.quantity) >= Number(item?.stock || 0);
     });
 }
 
@@ -224,6 +227,11 @@
     // Quantity cannot be less than 1
     if (newQty < 1) {
         removeItem(itemId);
+        return;
+    }
+
+    if (delta > 0 && newQty > Number(item.stock || 0)) {
+        showCartLimitToast("Available stock limit reached.");
         return;
     }
 

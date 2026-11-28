@@ -4,6 +4,7 @@
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <link rel="stylesheet" href="/css/admin/product.css">
+      <link rel="stylesheet" href="/css/admin/common-ui.css">
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" />
       <title>Products</title>
   </head>
@@ -69,6 +70,24 @@
               <span>+</span> Add Product
             </a>
           </div>
+
+          <section class="product-summary" aria-label="Product status summary">
+            <article class="summary-card summary-total">
+              <span class="summary-label">Total products</span>
+              <strong class="summary-value" id="totalProductCount"><%= typeof totalProduct !== "undefined" ? totalProduct : 0 %></strong>
+              <span class="summary-note">Active products count</span>
+            </article>
+            <article class="summary-card summary-listed">
+              <span class="summary-label">Listed</span>
+              <strong class="summary-value" id="listedProductCount"><%= typeof listedProducts !== "undefined" ? listedProducts : 0 %></strong>
+              <span class="summary-note">Visible in the store</span>
+            </article>
+            <article class="summary-card summary-unlisted">
+              <span class="summary-label">Unlisted</span>
+              <strong class="summary-value" id="unlistedProductCount"><%= typeof unlistedProducts !== "undefined" ? unlistedProducts : 0 %></strong>
+              <span class="summary-note">Hidden from the store</span>
+            </article>
+          </section>
   
           <div class="panel">
             <div class="panel-header">
@@ -161,9 +180,9 @@
             <!-- ===== PRODUCT LIST (sample rows — replace with real data,
                 e.g. by having product-admin.js fetch and render on load) ===== -->
 
+            <div class="category-list" id="categoryList">
             <% if (products) { %>
               <% products.forEach( product => {%>
-            <div class="category-list" id="categoryList">
 
               <div class="category-row">
                 <div class="cat-cell">
@@ -184,8 +203,8 @@
                   <span class="row-products-count"><%= product.variant?.reduce((total, item) => total + Number(item.stock || 0), 0) || 0 %></span>
                 </div>
   
-                <span class="status-badge active" data-status-id="<%= product._id %>">
-                  <%= product.status ? "list" : "unlist" %>
+                <span class="status-badge <%= product.status === 'list' ? 'status-active' : 'status-blocked' %>" data-status-id="<%= product._id %>" aria-live="polite">
+                  <%= product.status === "list" ? "Listed" : "Unlisted" %>
                 </span>
   
                 <div class="actions-cell">
@@ -210,12 +229,14 @@
   
                   <button class="icon-btn delete-btn" title="Delete" data-id="<%= product._id %>" data-name="<%= product.name %>">🗑️</button>
 
-                  <button class="block-btn" title="Unlist product" data-id="<%= product._id%>"></button>
+                  <button class="<%= product.status === 'list' ? 'block-btn' : 'unblock-btn' %>" type="button" title="<%= product.status === 'list' ? 'Unlist product' : 'List product' %>" aria-label="<%= product.status === 'list' ? 'Unlist' : 'List' %> <%= product.productName %>" aria-pressed="<%= product.status === 'list' ? 'true' : 'false' %>" data-id="<%= product._id%>"></button>
                 </div>
               </div>
-            </div>
             <% }) %>
+            <% } else { %>
+              <div class="empty-row">No products found.</div>
             <% } %>
+            </div>
   
             <!-- ===== PAGINATION (sample) ===== -->
             <div class="pagination-bar">
@@ -225,7 +246,7 @@
                 <a class="page-btn <%= currentPage === 1 ? 'disabled' : '' %>" href="/admin/product?search=&page=<%= currentPage > 1 ? currentPage - 1 : currentPage %>" aria-disabled="true">‹</a>
                 
                 <% for(let i = 1; i <=  totalPages; i++) { %>
-                  <a class="page-btn <%= i === currentPage === i ? 'active' : '' %>" href="/admin/product?search=&page=<%= i%>"><%= i%></a>
+                  <a class="page-btn <%= i === currentPage ? 'active' : '' %>" href="/admin/product?search=&page=<%= i%>" <%= i === currentPage ? 'aria-current="page"' : '' %>><%= i%></a>
                   <% } %>
                   
                 <a class="page-btn <%= currentPage === totalPages ? 'disabled' : '' %>" href="/admin/product?search=&page=<%= totalPages > currentPage ? currentPage + 1 : currentPage %>">›</a>

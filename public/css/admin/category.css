@@ -484,6 +484,8 @@ input, textarea{font-family:inherit; color:inherit;}
   flex-shrink:0;
   white-space:nowrap;
 }
+.status-badge.status-active{ background: var(--ok-dim); color: var(--ok); }
+.status-badge.status-blocked{ background: var(--danger-dim); color: var(--danger); }
 .status-badge::before{
   content:"";
   width:7px; height:7px;
@@ -528,7 +530,10 @@ input, textarea{font-family:inherit; color:inherit;}
   flex-shrink:0;
   font-size:0;
   transition: background .18s ease;
+  cursor:pointer;
 }
+.block-btn:disabled, .unblock-btn:disabled{ opacity:.55; cursor:wait; }
+.block-btn:focus-visible, .unblock-btn:focus-visible{ outline:2px solid var(--accent-bright); outline-offset:3px; }
 .block-btn::after, .unblock-btn::after{
   content:"";
   position:absolute;
@@ -717,8 +722,8 @@ input, textarea{font-family:inherit; color:inherit;}
 /* ===== TOAST ===== */
 .toast{
   position: fixed;
-  bottom: 24px; left: 50%;
-  transform: translateX(-50%) translateY(20px);
+  top: max(20px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%) translateY(-20px);
   background: var(--panel-2);
   border: 1px solid var(--border);
   color: var(--text);

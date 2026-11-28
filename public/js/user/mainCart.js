@@ -117,7 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
     </button>
     <span class="qty-value" aria-live="polite">${item.quantity}</span>
     <button class="qty-btn" data-action="increase" aria-label="Increase quantity"
-            ${totalQuantity >= MAX_QTY ? "disabled" : ""}>
+            ${totalQuantity >= MAX_QTY || Number(item.quantity) >= Number(item.stock || 0) ? "disabled" : ""}>
       <span class="material-symbols-outlined">add</span>
     </button>
   </div>
@@ -154,9 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // Nav cart dot shows total quantity
     const count = getTotalQuantity();
     if (navCartDot) {
-      navCartDot.textContent = count > 0 ? count : "";
-      navCartDot.style.display = count > 0 ? "" : "none";
+      navCartDot.textContent = count > 99 ? "99+" : String(count);
+      navCartDot.hidden = false;
+      navCartDot.style.display = "inline-flex";
     }
+    window.dispatchEvent(new CustomEvent("cart:updated", { detail: { count } }));
 
     // Disable checkout on empty cart
     checkoutBtn.classList.toggle("disabled", cart.length === 0);
@@ -187,6 +189,8 @@ document.addEventListener("DOMContentLoaded", () => {
       body: JSON.stringify({ quantity }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || "Quantity update failed");
     return true;
   } catch (err) {
     console.warn("Could not sync quantity:", err.message);
@@ -228,14 +232,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Quantity cannot become less than 1
   if (next < 1) return;
+  if (action === "increase" && next > Number(item.stock || 0)) return;
 
-  // Total cart quantity cannot exceed 5
-  if (
-    action === "increase" &&
-    getTotalQuantity() >= MAX_QTY
-  ) {
-    return;
-  }
+  const currentTotal = getTotalQuantity();
+  if (action === "increase" && currentTotal >= MAX_QTY) return;
 
   // Optimistic update
   item.quantity = next;

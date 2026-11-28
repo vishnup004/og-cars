@@ -263,6 +263,10 @@
     color: var(--primary);
 }
 
+.wl-card:hover .wl-name a {
+    color: var(--primary);
+}
+
 .wl-meta {
     margin: 0 0 14px;
     min-height: 12px;

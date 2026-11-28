@@ -1,6 +1,4 @@
 import mongoose from "mongoose";
-import { stdin } from "process";
-import { stringify } from "querystring";
 
 const product = mongoose.Schema({
     productName : {
@@ -69,6 +67,8 @@ const product = mongoose.Schema({
         stock : Number
        }
     ]
+}, {
+    timestamps : true
 });
 
 export const productModel = mongoose.model("product", product)

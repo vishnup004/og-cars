@@ -7,6 +7,30 @@ function showToast(msg) {
   showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
 }
 
+function updateProductSummary() {
+  try {
+    const rows = [...document.querySelectorAll("#categoryList .category-row")];
+    const listed = rows.filter((row) => row.querySelector(".status-badge")?.textContent.trim().toLowerCase() === "listed").length;
+    const total = rows.length;
+
+    const totalCount = document.getElementById("totalProductCount");
+    const listedCount = document.getElementById("listedProductCount");
+    const unlistedCount = document.getElementById("unlistedProductCount");
+
+    if (totalCount && (!totalCount.textContent || totalCount.textContent.trim() === "0")) {
+      totalCount.textContent = String(total);
+    }
+    if (listedCount) listedCount.textContent = String(listed);
+    if (unlistedCount) unlistedCount.textContent = String(Math.max(0, total - listed));
+  } catch (err) {
+    console.warn("Could not update product summary:", err);
+  }
+}
+
+window.updateProductSummary = updateProductSummary;
+window.updateSummary = updateProductSummary;
+window.updateSummery = updateProductSummary;
+
 /* Reset page number to 1 whenever the user edits the search box by hand,
    so a fresh search always starts on page 1. */
 function initSearchField() {
@@ -84,6 +108,7 @@ function initSearchField() {
 
     if (!products || products.length === 0) {
       categoryList.innerHTML = `<div class="empty-row"> No products found. </div>`;
+      updateProductSummary();
       return;
     }
 
@@ -123,7 +148,7 @@ function initSearchField() {
           </span>
       </div>
 
-      <span class="status-badge ${prod.status ? "active" : "blocked"}" data-status-id="${prod._id}"> ${prod.status ? "Listed" : "Unlisted"} </span>
+      <span class="status-badge ${prod.status === "list" ? "status-active" : "status-blocked"}" data-status-id="${prod._id}" aria-live="polite">${prod.status === "list" ? "Listed" : "Unlisted"}</span>
 
       <div class="actions-cell">
 
@@ -151,10 +176,11 @@ function initSearchField() {
               title="Delete"
               data-id="${prod._id}"
               data-name="${escapeHtml(prod.name || "")}">🗑️</button>
-          ${prod.status ? `<button class="block-btn" title="Unlist product" data-id="${prod._id}"></button>` : `<button class="unblock-btn" title="List product" data-id="${prod._id}" ></button>`}
+          <button class="${prod.status === "list" ? "block-btn" : "unblock-btn"}" type="button" title="${prod.status === "list" ? "Unlist product" : "List product"}" aria-label="${prod.status === "list" ? "Unlist" : "List"} ${escapeHtml(prod.name || "product")}" aria-pressed="${prod.status === "list"}" data-id="${prod._id}"></button>
       </div>`;
       categoryList.appendChild(row);
     });
+    updateProductSummary();
   }
 
   function escapeHtml(value) {
@@ -234,40 +260,25 @@ function initListUnlist() {
        */
 
       const row = button.closest(".category-row");
+      const statusBadge = row?.querySelector(".status-badge");
+      const isListed = action === "list";
+
+      button.classList.toggle("block-btn", isListed);
+      button.classList.toggle("unblock-btn", !isListed);
+      button.title = isListed ? "Unlist product" : "List product";
+      button.setAttribute("aria-label", `${isListed ? "Unlist" : "List"} product`);
+      button.setAttribute("aria-pressed", String(isListed));
+
+      if (statusBadge) {
+        statusBadge.classList.toggle("status-active", isListed);
+        statusBadge.classList.toggle("status-blocked", !isListed);
+        statusBadge.textContent = isListed ? "Listed" : "Unlisted";
+      }
+      updateProductSummary();
 
       if (action === "unlist") {
-        // Change button from block-btn -> unblock-btn
-        button.classList.remove("block-btn");
-        button.classList.add("unblock-btn");
-
-        button.title = "List product";
-
-        // Change status badge
-        const statusBadge = row?.querySelector(".status-badge");
-
-        if (statusBadge) {
-          statusBadge.classList.remove("status-active");
-          statusBadge.classList.add("status-blocked");
-          statusBadge.textContent = "Unlisted";
-        }
-
         showToast("Product unlisted.");
       } else {
-        // Change button from unblock-btn -> block-btn
-        button.classList.remove("unblock-btn");
-        button.classList.add("block-btn");
-
-        button.title = "Unlist product";
-
-        // Change status badge
-        const statusBadge = row?.querySelector(".status-badge");
-
-        if (statusBadge) {
-          statusBadge.classList.remove("status-blocked");
-          statusBadge.classList.add("status-active");
-          statusBadge.textContent = "Listed";
-        }
-
         showToast("Product listed.");
       }
     } catch (error) {
@@ -1498,6 +1509,7 @@ function initActiveSidebar() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  updateProductSummary();
   initSearchField();
   initSidebarToggle();
   initStatusToast();

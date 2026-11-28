@@ -37,6 +37,78 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // ===========================================================
+// WISHLIST
+// ===========================================================
+
+grid.addEventListener("click", async (e) => {
+    const wishlistBtn = e.target.closest(".product-wishlist-btn");
+
+    if (!wishlistBtn) return;
+
+    const productId = wishlistBtn.dataset.productId;
+
+    if (!productId) {
+        console.error("Product ID is missing");
+        return;
+    }
+
+    // Prevent double clicking
+    if (wishlistBtn.dataset.loading === "true") {
+        return;
+    }
+
+    wishlistBtn.dataset.loading = "true";
+
+    try {
+        const response = await fetch("/wishlist/add", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify({
+                productId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Something went wrong");
+        }
+
+        // Change heart icon
+        const icon = wishlistBtn.querySelector(
+            ".material-symbols-outlined"
+        );
+
+        if (icon) {
+            icon.textContent = "favorite";
+        }
+
+        wishlistBtn.classList.add("active");
+
+        window.dispatchEvent(new CustomEvent("wishlist:updated"));
+
+        showToast(
+            data.message || "Product added to wishlist",
+            "success"
+        );
+
+    } catch (error) {
+        console.error("Wishlist error:", error);
+
+        showToast(
+            error.message || "Unable to add product to wishlist",
+            "error"
+        );
+
+    } finally {
+        wishlistBtn.dataset.loading = "false";
+    }
+});
+
   // ---------- Search ----------
 
   async function loadProducts(page = 1) {
@@ -106,6 +178,14 @@ document.addEventListener("DOMContentLoaded", () => {
                             src="${product.images?.[0] || ""}"
                             alt="${product.productName || "Product"}"
                         >
+                        <button
+                            class="product-wishlist-btn"
+                            type="button"
+                            aria-label="Add to wishlist"
+                            data-product-id="${product._id}"
+                        >
+                            <span class="material-symbols-outlined">favorite_border</span>
+                        </button>
                     </div>
 
                     <div class="product-body cat-product-body">

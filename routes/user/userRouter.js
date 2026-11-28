@@ -12,6 +12,7 @@ import { productListing } from "../../controllers/user/category.js";
 import { productPage } from "../../controllers/user/product.js";
 import { addToCart } from "../../controllers/user/product.js";
 import { getCartItmes, cartItemRemove, getCartMainPage, cartDrawerItemRemove, cartDrawerUpdate, updateQuantityMainCart } from "../../controllers/user/cart.js";
+import { getWishlist, getWishlistCount, addWishlist, deleteWishlistItem } from "../../controllers/user/whishlist.js";
 
 
 
@@ -101,7 +102,10 @@ router.post("/cartDrawer",isAuth, cartDrawerItemRemove)
 router.post("/cartDrawer/update",isAuth, cartDrawerUpdate)
 router.patch("/cart/update/:id", isAuth, updateQuantityMainCart)
 
-router.get("/user/wishlist" , (req, res) => res.render("user/wishList"))
+router.get("/wishlist", isAuth, getWishlist)
+router.get("/wishlist/count", isAuth, getWishlistCount)
+router.post("/wishlist/add", isAuth, addWishlist);
+router.delete("/wishlist/remove/:id", isAuth, deleteWishlistItem);
 
 
 export default router;

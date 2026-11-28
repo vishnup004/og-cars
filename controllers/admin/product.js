@@ -19,7 +19,7 @@ const getVariants = (value) => {
 
 export const getAddProductPage = async (req, res) => {
     try {
-        const categories = await categoryModal.find({ status: "active" }).sort({ name: 1 });
+        const categories = await categoryModal.find({ status: "active" }).sort({ productName : -1});
         return res.render("admin/addNewProduct", { categories });
     } catch (error) {
         console.error("Unable to load add product page:", error);
@@ -49,19 +49,24 @@ export const listProduct = async (req, res) => {
     
     const totalProduct = await productModel.countDocuments();
     const totalPages = Math.max(1, Math.ceil(totalProduct / limit))
+    const listedProducts = await productModel.countDocuments({ status : "list"})
+    const unlistedProducts = await productModel.countDocuments({ status : "unlist"})
 
     if(page > totalPages) page = totalPages;
     else if(page <= 0) page = 1;
 
     const skip = (page - 1) * limit   
-    const products = await productModel.find().limit(limit).skip(skip);
+    const products = await productModel.find().sort({updatedAt : -1}).limit(limit).skip(skip);
     return res.render("admin/product", {
         products : products,
         currentPage : page,
         limit,
         skip,
         totalProduct,
-        totalPages
+        totalPages,
+        unlistedProducts,
+        listedProducts
+        
     })
 }
 
@@ -77,9 +82,23 @@ export const listProduct = async (req, res) => {
                 productVariants
             } = req.body;
 
+            if(productName.split("").length > 42) {
+                return res.json({success : false, message : "Product name should be less than 42 characters"})
+            }else if(productName.split("").length < 4){
+                return res.json({success : false, message : "Product name should be more than 4 characters"})
+            }
+
             if (!productName?.trim() || !productDescription?.trim() || !productCategory ||
                 productPrice === "" || !productMotorType?.trim() || !productChassisMaterial?.trim()) {
                 return res.status(400).json({ success: false, message: "Please fill in all product details" });
+            }
+
+            if(productPrice < 0){
+                return res.json({success : false, message : "Please add non-negetive price value"})
+            }else if(productPrice > 1000000){
+                return res.json({success : false, message : "Price should be less than 10 lakh"})
+            }else if(!Number.isFinite(Number(productPrice))){
+                return res.json({success : false, message : "Please enter a valid price"})
             }
 
             const variants = getVariants(productVariants);
@@ -121,6 +140,8 @@ export const listProduct = async (req, res) => {
                 variant : variants,
                 images : images
             });
+
+            console.log(`added new product detail : ${result}`)
 
             if(!result){
                 return res.status(500).json({ success : false, message : "Something went wrong" })

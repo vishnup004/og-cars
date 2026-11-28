@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/admin/viewUser.css">
+<link rel="stylesheet" href="/css/admin/common-ui.css">
 </head>
 <body>
 
@@ -163,6 +164,7 @@
               <a
                 href="/admin/user?page=<%= i %>&search=<%= search || '' %>"
                 class="page-btn <%= i === currentPage ? 'active' : '' %>"
+                <%= i === currentPage ? 'aria-current="page"' : '' %>
               ><%= i %></a>
             <% } %>
 

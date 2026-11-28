@@ -21,6 +21,6 @@ const Category = mongoose.Schema({
         default : "active"
     }
 
-})
+}, {timestamps: true })
 
 export const categoryModal = mongoose.model("category", Category);

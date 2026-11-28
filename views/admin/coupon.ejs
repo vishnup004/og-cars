@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/admin/coupon.css">
+    <link rel="stylesheet" href="/css/admin/common-ui.css">
+    <title>Coupons | OG_CARS Admin</title>
+</head>
+<body>
+
+  <div class="shell">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <h1>OG_CARS Admin</h1>
+        <p>CONTROL PANEL</p>
+      </div>
+
+      <nav class="nav">
+        <a href="/admin/home" class="nav-link" data-view="dashboard"><span class="nav-icon"></span> Dashboard</a>
+        <a href="/admin/product" class="nav-link" data-view="products"><span class="nav-icon"></span> Products</a>
+        <a href="/admin/category" class="nav-link" data-view="categories"><span class="nav-icon"></span> Categories</a>
+        <a href="/admin/orders" class="nav-link" data-view="orders"><span class="nav-icon"></span> Orders</a>
+        <a href="/admin/returns" class="nav-link" data-view="returns"><span class="nav-icon"></span> Returns</a>
+        <a href="/admin/user" class="nav-link" data-view="users"><span class="nav-icon"></span> Users</a>
+        <a href="/admin/offer" class="nav-link" data-view="offer"><span class="nav-icon"></span> Offer</a>
+        <a href="/admin/coupons" class="nav-link" data-view="coupons"><span class="nav-icon"></span> Coupons</a>
+        <a href="/admin/profile" class="nav-link" data-view="profile"><span class="nav-icon"></span> Profile</a>
+      </nav>
+
+      <div class="nav-bottom">
+        <a href="/admin/settings" class="nav-link"><span class="nav-icon">⚙️</span> Settings</a>
+        <a href="/admin/logout" class="nav-link nav-link-danger"><span class="nav-icon">🚪</span> Logout</a>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn">☰</button>
+        <h2>Coupon Management</h2>
+      </header>
+
+      <main class="content">
+        <div class="page-intro">
+          <p>Create and manage discount codes customers can apply at checkout.</p>
+          <button class="add-coupon-btn" id="openAddModalBtn">
+            <span>+</span> Create New Coupon
+          </button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Coupon Repository</h3>
+
+            <div class="panel-header-actions">
+              <form class="toolbar" id="searchForm" onsubmit="return false;">
+                <div class="search-wrap">
+                  <span class="search-icon">🔍</span>
+                  <input
+                    type="text"
+                    class="search-input"
+                    id="searchInput"
+                    name="search"
+                    placeholder="Search coupon code..."
+                    value=""
+                  >
+                  <button type="button" class="clear-btn" id="clearSearchBtn" title="Clear search">✕</button>
+                </div>
+
+                <select class="type-select" id="typeFilter" name="discountType">
+                  <option value="">All Types</option>
+                  <option value="percentage">Percentage</option>
+                  <option value="fixed">Fixed amount</option>
+                  <option value="free_shipping">Free shipping</option>
+                </select>
+
+                <input type="hidden" id="pageInput" name="page" value="1">
+
+                <button type="button" class="search-submit-btn" id="searchSubmitBtn">Search</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- ===== COUPON TABLE ===== -->
+          <div class="coupon-table">
+            <div class="coupon-head">
+              <span class="col-code">Coupon code</span>
+              <span class="col-type">Discount type</span>
+              <span class="col-value">Value</span>
+              <span class="col-usage">Usage progress</span>
+              <span class="col-expiry">Expiry date</span>
+              <span class="col-status">Status</span>
+              <span class="col-actions">Actions</span>
+            </div>
+
+            <div class="coupon-list" id="couponList">
+             <% coupons.forEach(c => {
+                  const isListed = c.status === "active";
+                  const usageLimit = Number(c.usageLimit) || 0;
+                  const usedCount = Math.max(0, Number(c.couponUsedCount) || 0);
+                  const usagePct = usageLimit
+                    ? Math.min(100, Math.round((usedCount / usageLimit) * 100))
+                    : 0;
+             %>
+              <div class="coupon-row" data-coupon-id="<%= c._id %>">
+                <div class="col-code">
+                  <span class="code-chip"><%= c.couponCode%></span>
+                </div>
+                <div class="col-type">
+                  <span class="type-icon">  </span>
+                  <span class="type-label"><%= c.discountType%></span>
+                </div>
+                <div class="col-value"><%= c.discountValue%></div>
+                <div class="col-usage">
+                  <div class="usage-meta">
+                    <span><%= usedCount.toLocaleString("en-IN") %> / <%= usageLimit.toLocaleString("en-IN") %></span>
+                    <span class="usage-pct"><%= usagePct %>%</span>
+                  </div>
+                  <div class="usage-track">
+                    <div class="usage-fill <%= usagePct >= 100 ? 'is-full' : '' %>" style="width:<%= usagePct %>%"></div>
+                  </div>
+                </div>
+                <div class="col-expiry">
+                  <% 
+                    const newDate = new Date(c.endDate).toLocaleDateString("en-IN")
+                  %>
+                  <span class="expiry-date"><%= newDate %></span>
+                </div>
+                <div class="col-status">
+                  <span class="status-badge status-<%= isListed ? 'active' : 'inactive' %>"><%= isListed ? 'Listed' : 'Unlisted' %></span>
+                </div>
+                <div class="col-actions actions-cell">
+                  <button class="icon-btn edit-btn" type="button" title="Edit coupon"
+                    data-id="<%= c._id %>" data-code="<%= c.couponCode %>"
+                    data-discount-type="<%= c.discountType %>" data-discount-value="<%= c.discountValue %>"
+                    data-min-order-limit="<%= c.minOrderLimit %>" data-max-order-limit="<%= c.maxOrderLimit %>"
+                    data-usage-limit="<%= c.usageLimit %>"
+                    data-start="<%= c.startDate ? new Date(c.startDate).toISOString().slice(0, 10) : '' %>"
+                    data-end="<%= c.endDate ? new Date(c.endDate).toISOString().slice(0, 10) : '' %>">✏️</button>
+                  <button class="<%= isListed ? 'block-btn' : 'unblock-btn' %>" type="button"
+                    title="<%= isListed ? 'Unlist coupon' : 'List coupon' %>"
+                    aria-label="<%= isListed ? 'Unlist coupon' : 'List coupon' %>" data-id="<%= c._id %>"></button>
+                  <button class="icon-btn delete-btn" type="button" title="Delete coupon"
+                    data-id="<%= c._id %>" data-name="<%= c.couponCode %>">🗑️</button>
+                </div>
+              </div>
+             <% } ) %>
+            </div>
+          </div>
+
+          <!-- ===== PAGINATION ===== -->
+          <div class="pagination-bar" id="paginationBar">
+            <span class="pagination-info" id="paginationInfo">Showing 1–1 of 1 coupons</span>
+            <div class="pagination-controls" id="paginationControls">
+              <a class="page-btn disabled" href="#" data-page="1">‹</a>
+              <a class="page-btn active" href="#" data-page="1" aria-current="page">1</a>
+              <a class="page-btn disabled" href="#" data-page="1">›</a>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== CREATE / EDIT COUPON MODAL ===== -->
+  <div class="modal-overlay" id="couponModalOverlay">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="modalTitle">Create Coupon</h3>
+        <button class="modal-close-btn" id="closeModalBtn" type="button">✕</button>
+      </div>
+
+      <form class="modal-form" id="couponForm" novalidate>
+        <input type="hidden" id="couponId" name="couponId" value="">
+
+        <div class="form-group">
+          <label for="couponCode">Coupon code</label>
+          <input type="text" id="couponCode" name="code" maxlength="20" placeholder="e.g. VELOCITY25" autocomplete="off">
+          <span class="field-error" id="codeError"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="discountType">Discount type</label>
+            <select id="discountType" name="discountType">
+              <option value="percentage">Percentage (%)</option>
+              <option value="fixed">Fixed amount (₹)</option>
+            </select>
+            <span class="field-error" id="discountTypeError"></span>
+          </div>
+
+          <div class="form-group" id="discountValueGroup">
+            <label for="discountValue" id="discountValueLabel">Discount (%)</label>
+            <input type="number" id="discountValue" name="discountValue" min="1" placeholder="e.g. 20">
+            <span class="field-error" id="discountValueError"></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="minOrderLimit">Minimum order limit (₹)</label>
+            <input type="number" id="minOrderLimit" name="minOrderLimit" min="0" placeholder="e.g. 500">
+            <span class="field-error" id="minOrderLimitError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="maxOrderLimit">Maximum order limit (₹)</label>
+            <input type="number" id="maxOrderLimit" name="maxOrderLimit" min="0" placeholder="e.g. 50000">
+            <span class="field-error" id="maxOrderLimitError"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="usageLimit">Usage limit</label>
+          <input type="number" id="usageLimit" name="usageLimit" min="1" placeholder="Total times this coupon can be used">
+          <span class="field-error" id="usageLimitError"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="startDate">Start date</label>
+            <input type="date" id="startDate" name="startDate">
+            <span class="field-error" id="startDateError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="endDate">Expiry date</label>
+            <input type="date" id="endDate" name="endDate">
+            <span class="field-error" id="endDateError"></span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn modal-btn-cancel" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="modal-btn modal-btn-save" id="saveCouponBtn">Save Coupon</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== DELETE MODAL ===== -->
+  <div class="modal-overlay" id="deleteModalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Delete Coupon</h3>
+        <button class="modal-close-btn" id="closeDeleteModalBtn" type="button">✕</button>
+      </div>
+
+      <div class="modal-form">
+        <p>Are you sure you want to delete this coupon?</p>
+        <p class="delete-name" id="deleteCouponName"></p>
+        <input type="hidden" id="deleteCouponId">
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn modal-btn-cancel" id="cancelDeleteBtn">Cancel</button>
+          <button type="button" class="modal-btn modal-btn-danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast" id="toast"></div>
+
+<script src="/js/admin/coupon.js"></script>
+</body>
+</html>

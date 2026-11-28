@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/css/user/home.css">
     <link rel="stylesheet" href="/css/user/category.css">
     <link rel="stylesheet" href="/css/user/mainCart.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
 
     <title>OG_CARS - Your Cart</title>
 </head>
@@ -30,17 +31,18 @@
         <button class="icon-btn" aria-label="Search">
           <span class="material-symbols-outlined">search</span>
         </button>
-        <a href="/user/wishlist" class="icon-btn" aria-label="Wishlist">
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
           <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
         </a>
-        <button class="icon-btn icon-btn-cart" aria-label="Cart">
+        <a class="icon-btn icon-btn-cart active" href="/mainCart" aria-label="Cart" aria-current="page">
           <span class="material-symbols-outlined">shopping_cart</span>
           <span class="cart-dot" id="nav-cart-dot"></span>
-        </button>
+        </a>
         <a href="/profile" class="icon-btn" aria-label="Account" id="profile-button">
           <span class="material-symbols-outlined">person</span>
         </a>
-        <button class="icon-btn menu-btn" aria-label="Menu">
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
           <span class="material-symbols-outlined">menu</span>
         </button>
       </div>
@@ -214,5 +216,6 @@
 </footer>
 
 <script src="/js/user/mainCart.js"></script>
+<script src="/js/user/cartCount.js"></script>
 </body>
 </html>

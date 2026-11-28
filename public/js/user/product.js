@@ -141,9 +141,12 @@ if (zoomContainer && mainImg) {
   const qtyInput = document.getElementById("pdp-qty-input");
   const qtyMinus = document.getElementById("pdp-qty-minus");
   const qtyPlus = document.getElementById("pdp-qty-plus");
+  const MAX_PRODUCT_QTY = 5;
 
   function getQty() {
-    return Math.max(1, parseInt(qtyInput.value, 10) || 1);
+    if (!qtyInput) return 1;
+    const parsedQty = Number.parseInt(qtyInput.value, 10);
+    return Math.min(MAX_PRODUCT_QTY, Math.max(1, parsedQty || 1));
   }
 
   if (qtyMinus && qtyPlus && qtyInput) {
@@ -151,11 +154,24 @@ if (zoomContainer && mainImg) {
       qtyInput.value = Math.max(1, getQty() - 1);
     });
     qtyPlus.addEventListener("click", () => {
-      qtyInput.value = getQty() + 1;
+      const currentQty = getQty();
+      if (currentQty >= MAX_PRODUCT_QTY) {
+        qtyInput.value = MAX_PRODUCT_QTY;
+        showToast("You can select up to 5 of this product.", "info");
+        return;
+      }
+      qtyInput.value = currentQty + 1;
     });
-    qtyInput.addEventListener("change", () => {
+    const normalizeQty = () => {
       qtyInput.value = getQty();
+    };
+    qtyInput.addEventListener("change", normalizeQty);
+    qtyInput.addEventListener("input", () => {
+      const digitsOnly = qtyInput.value.replace(/\D/g, "").slice(0, 2);
+      if (qtyInput.value !== digitsOnly) qtyInput.value = digitsOnly;
+      if (Number(digitsOnly) > MAX_PRODUCT_QTY) qtyInput.value = MAX_PRODUCT_QTY;
     });
+    qtyInput.addEventListener("blur", normalizeQty);
   }
 
   // ---------- Add to Cart / Buy Now ----------
@@ -192,6 +208,7 @@ if (zoomContainer && mainImg) {
         const data = await response.json();
         console.log("cart/add response:", response.status, data);
         if (response.ok && data.success) {
+          window.dispatchEvent(new CustomEvent("cart:updated"));
           addCartBtn.classList.add("added");
           const label = addCartBtn.querySelector(".btn-inner");
           const original = label.textContent;

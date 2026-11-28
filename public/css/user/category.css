@@ -528,7 +528,7 @@
 
   overflow: hidden;
 
-  background: var(--surface-container-lowest);
+  background: #fff;
 }
 
 /* IMPORTANT:

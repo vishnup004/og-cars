@@ -10,13 +10,42 @@ export const getCartItmes = async (req, res) => {
     const cart = await cartModel.findOne({ userId });
     const items = cart?.items || [];
 
-    const totalAmount = items.reduce((total, item) => {
+    let updateItems = [];
+
+    if(items){
+        for(const item of items){
+            const product = await productModel.findById(item.productId);
+            if(!product){
+                await cartItemRemoveService(userId, item._id)
+                continue;
+            }
+
+            if(product.status === "unlist"){
+                await cartItemRemoveService(userId, item._id)
+                continue;
+            }
+
+            updateItems.push({
+                ...item.toObject(),
+                productName : product.productName,
+                image : product.images?.[0] || "",
+                price : product.price,
+                stock : Number(product.variant?.find((variant) =>
+                    variant.color === item.color && variant.scale === item.scale
+                )?.stock || 0)
+            })
+        }
+    }
+
+
+
+    const totalAmount = updateItems.reduce((total, item) => {
         return total + Number(item.price) * Number(item.quantity)
     }, 0);
 
     return res.json({ 
         success: true,
-         items,
+         items: updateItems,
           totalAmount
         });
 };
@@ -107,6 +136,12 @@ export const cartDrawerUpdate = async (req, res) => {
     const { itemId, productId, quantity } = req.body;
     console.log(`console from cartDrawerUpdate : item id : ${itemId}, productid : ${productId}, quantity :${quantity}`)
     const qty = Number(quantity);
+    if (!Number.isInteger(qty) || qty < 1) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid quantity"
+        });
+    }
 
     const itemFilter = validId(itemId) ? { _id: itemId } : validId(productId) ? { productId } : null;
     if (!itemFilter){
@@ -144,13 +179,13 @@ export const cartDrawerUpdate = async (req, res) => {
     }
 
     const quantityLimit = 5;
-    const itmesQuantity = cart?.items.reduce((total, item) => {
+    const itemsQuantity = cart?.items.reduce((total, item) => {
         return total + Number(item.quantity)
-    }) ?? 0;
+    }, 0) ?? 0;
 
-    const TOTALQUANTITY =  itmesQuantity + Number(quantity)
+    const totalQuantity = itemsQuantity - Number(item.quantity) + qty;
 
-    if(TOTALQUANTITY > quantityLimit){
+    if(totalQuantity > quantityLimit){
         return res.json({
             success : false,
             code: "CART_LIMIT",
@@ -178,19 +213,31 @@ export const updateQuantityMainCart = async (req, res) => {
 
     const cart = await cartModel.findOne({userId});
     if(!cart){
-        return console.log("cart not found")
+        return res.status(404).json({ success: false, message: "Cart not found" });
     }
 
     const newQuantity = Number(quantity);
+    if (!Number.isInteger(newQuantity) || newQuantity < 1) {
+        return res.status(400).json({ success: false, message: "Invalid quantity" });
+    }
+
     const item = cart.items.id(itemId)
 
     if(!item){
-        return console.log("item not found in the cart")
+        return res.status(404).json({ success: false, message: "Cart item not found" });
     }
 
-    const currentTotal = cart?.items.reduce((total, item) => {
-        return total + Number(item.quantity)
-    }, 0) || 0;
+    const product = await productModel.findById(item.productId);
+    const variant = product?.variant?.find((entry) =>
+        entry.color === item.color && entry.scale === item.scale
+    );
+    if (!product || !variant || newQuantity > Number(variant.stock)) {
+        return res.json({ success: false, message: "Quantity greater than stock" });
+    }
+
+    const currentTotal = cart.items.reduce((total, cartItem) => {
+        return total + Number(cartItem.quantity)
+    }, 0);
 
     const newTotal = currentTotal - Number(item.quantity) + newQuantity;
     const MAXQTY = 5
@@ -202,14 +249,11 @@ export const updateQuantityMainCart = async (req, res) => {
         })
     }
 
-    const qty = Number(quantity)
-    console.log(`quantity : ${qty}`)
-    const ifNoDcoument = await udpateQuantityMainCartService(cart._id, item._id, qty)
+    const result = await udpateQuantityMainCartService(cart._id, item._id, newQuantity)
 
-    if(!ifNoDcoument){
-        return console.log("update failed on update category")
+    if(!result){
+        return res.status(404).json({ success: false, message: "Cart item not found" });
     }
 
-    console.log("udpated document :", ifNoDcoument)
-    return console.log('quantity udpated!!!')
+    return res.json({ success: true, quantity: newQuantity });
 }

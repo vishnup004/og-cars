@@ -41,7 +41,14 @@ export const addNewCategory = async (req, res) => {
 
         const imagePath = req.file ? `/uploads/category/${req.file.filename}` : "";
 
-        console.log(`IMAGE PATH : ${req.file.path}`)
+        const duplicate = await categoryModal.findOne({name : categoryName});
+
+        if(duplicate){
+            return res.json({
+                success : false,
+                message : "This category name is already taken"
+            })
+        }
 
         const result = await categoryModal.create({
             name : categoryName,
@@ -68,6 +75,14 @@ export const addNewCategory = async (req, res) => {
 export const editNewCategory = async (req, res) => {
     try {
         const {categoryId, categoryName, categoryDescription} = req.body;
+
+        const duplicate = await categoryModal.findOne({name : categoryName});
+        if(duplicate){
+            return res.json({
+                success : false,
+                message : "This Category name is already taken"
+            })
+        }
 
         const bodyResult = await categoryModal.findByIdAndUpdate(categoryId, {
             name : categoryName,
@@ -153,6 +168,8 @@ export const searchCategory = async (req, res) => {
 
     const searchResult = await categoryModal.find({ name : {$regex : search , $options : "i"} })
 
+    console.log(`SEARCH RESULT : ${searchResult}`)
+
     if(!searchResult && searchResult.length === 0){
         return res.json({
             success : false,
@@ -170,5 +187,4 @@ export const filterCategory = async (req, res) => {
     console.log("funciton is hited")
     const {minPrice, maxPrice, brand, page} = req.query;
     console.log("user applayed filter values : ", minPrice, maxPrice, brand, page);
-
 }

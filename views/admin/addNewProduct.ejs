@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/css/admin/product.css">
     <link rel="stylesheet" href="/css/admin/addNewProduct.css">
+    <link rel="stylesheet" href="/css/admin/common-ui.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" />
     <title><%= typeof product !== "undefined" ? "Edit Product" : "Add Product" %></title>
 </head>
@@ -105,7 +106,7 @@
             <div class="form-group-row">
               <div class="form-group">
                 <label for="productPrice">Price (₹)</label>
-                <input type="number" id="productPrice" name="productPrice" min="0" value="<%= typeof product !== "undefined" ? product.price : "" %>" placeholder="e.g. 12999">
+                <input type="number" id="productPrice" name="productPrice" value="<%= typeof product !== "undefined" ? product.price : "" %>" placeholder="e.g. 12999">
                 <span class="field-error" id="priceError"></span>
               </div>
 
@@ -155,30 +156,132 @@
               <span class="field-error" id="imageError"></span>
             </div>
 
-            <!-- ===== TECHNICAL VARIANTS ===== -->
-            <div class="form-section">
-              <span class="form-section-title">Technical Variants</span>
-              <div class="form-group-row">
-                <div class="form-group">
-                  <label>Color, Scale and Stock</label>
-                  <div class="form-group-row">
-                    <input type="text" id="variantColor" placeholder="Color">
-                    <select id="variantScale">
-                      <option value="">Scale</option>
-                      <option value="1:8">1:8</option>
-                      <option value="1:10">1:10</option>
-                      <option value="1:12">1:12</option>
-                      <option value="1:16">1:16</option>
-                      <option value="1:24">1:24</option>
-                    </select>
-                    <input type="number" id="variantStock" min="0" placeholder="Stock">
-                    <button type="button" class="modal-btn modal-btn-save" id="addVariantBtn">Add</button>
+            <!-- ===== TECHNICAL VARIANTS MANAGER & EDITOR ===== -->
+            <div class="form-section variant-manager-section" id="variantManagerSection">
+              <div class="variant-section-header">
+                <div>
+                  <span class="form-section-title">Product Variants &amp; Stock Management</span>
+                  <p class="variant-section-sub">Add, customize, and edit color variants, scale ratios, and available stock units.</p>
+                </div>
+                <div class="variant-stats-group">
+                  <div class="variant-stat-badge">
+                    <span class="stat-label">Total Variants</span>
+                    <strong class="stat-val" id="variantCountDisplay">0</strong>
                   </div>
-                  <div class="color-tags" id="variantList"></div>
-                  <input type="hidden" id="productVariants" name="productVariants" value='<%= typeof product !== "undefined" ? JSON.stringify(product.variant || []) : "[]" %>'>
-                  <span class="field-error" id="variantError"></span>
+                  <div class="variant-stat-badge">
+                    <span class="stat-label">Total Stock</span>
+                    <strong class="stat-val" id="variantTotalStockDisplay">0</strong>
+                  </div>
                 </div>
               </div>
+
+              <!-- Interactive Add / Edit Variant Card -->
+              <div class="variant-editor-card" id="variantEditorCard">
+                <div class="variant-editor-card-header">
+                  <div class="card-title-wrap">
+                    <h4 id="variantEditorTitle">Add New Variant</h4>
+                    <span class="editing-indicator" id="editingIndicator" style="display: none;">✏️ Editing Mode</span>
+                  </div>
+                  <span class="variant-form-tip">Set the color name, scale ratio, and available units</span>
+                </div>
+
+                <div class="variant-editor-grid">
+                  <!-- Color Input & Swatch -->
+                  <div class="variant-field-block">
+                    <label for="variantColor">Color Name</label>
+                    <div class="color-input-wrapper">
+                      <span class="color-preview-dot" id="colorPreviewDot" title="Color Preview"></span>
+                      <input type="text" id="variantColor" placeholder="e.g. Matte Black, Red, Silver" autocomplete="off">
+                    </div>
+                    <!-- Quick Presets -->
+                    <div class="quick-color-presets">
+                      <span class="preset-title">Presets:</span>
+                      <button type="button" class="color-chip" data-color="Red" style="--chip-bg:#ef4444;" title="Red"></button>
+                      <button type="button" class="color-chip" data-color="Blue" style="--chip-bg:#3b82f6;" title="Blue"></button>
+                      <button type="button" class="color-chip" data-color="Black" style="--chip-bg:#18181b;" title="Black"></button>
+                      <button type="button" class="color-chip" data-color="White" style="--chip-bg:#f8fafc;" title="White"></button>
+                      <button type="button" class="color-chip" data-color="Silver" style="--chip-bg:#94a3b8;" title="Silver"></button>
+                      <button type="button" class="color-chip" data-color="Orange" style="--chip-bg:#f97316;" title="Orange"></button>
+                      <button type="button" class="color-chip" data-color="Green" style="--chip-bg:#22c55e;" title="Green"></button>
+                      <button type="button" class="color-chip" data-color="Yellow" style="--chip-bg:#eab308;" title="Yellow"></button>
+                    </div>
+                  </div>
+
+                  <!-- Scale Dropdown -->
+                  <div class="variant-field-block">
+                    <label for="variantScale">Scale Ratio</label>
+                    <select id="variantScale">
+                      <option value="">Select Scale</option>
+                      <option value="1:8">1:8 (Large Scale)</option>
+                      <option value="1:10">1:10 (Standard Scale)</option>
+                      <option value="1:12">1:12 (Mid Scale)</option>
+                      <option value="1:14">1:14 (Mid-Mini)</option>
+                      <option value="1:16">1:16 (Compact)</option>
+                      <option value="1:18">1:18 (Mini)</option>
+                      <option value="1:24">1:24 (Micro Scale)</option>
+                      <option value="1:28">1:28 (Mini-Z Scale)</option>
+                    </select>
+                  </div>
+
+                  <!-- Stock Quantity -->
+                  <div class="variant-field-block">
+                    <label for="variantStock">Stock Units</label>
+                    <div class="stock-input-wrapper">
+                      <button type="button" class="stock-stepper-btn" id="stockDecrementBtn" title="Decrease stock">−</button>
+                      <input type="number" id="variantStock" min="0" placeholder="0" value="0">
+                      <button type="button" class="stock-stepper-btn" id="stockIncrementBtn" title="Increase stock">+</button>
+                    </div>
+                  </div>
+
+                  <!-- Actions -->
+                  <div class="variant-action-group">
+                    <button type="button" class="variant-btn variant-btn-primary" id="addVariantBtn">
+                      <span id="variantSubmitIcon">➕</span>
+                      <span id="variantSubmitText">Add Variant</span>
+                    </button>
+                    <button type="button" class="variant-btn variant-btn-cancel" id="cancelEditVariantBtn" style="display: none;">
+                      ✕ Cancel
+                    </button>
+                  </div>
+                </div>
+
+                <span class="field-error" id="variantError"></span>
+              </div>
+
+              <!-- List / Table of Existing Variants -->
+              <div class="variant-list-container">
+                <div class="variant-list-header">
+                  <h4>Configured Variants List</h4>
+                  <span class="variant-hint">Use ✏️ to edit any variant or +/- to quickly adjust inventory</span>
+                </div>
+
+                <div class="variant-table-wrapper">
+                  <table class="variant-table" id="variantTable">
+                    <thead>
+                      <tr>
+                        <th style="width: 48px;">#</th>
+                        <th>Color Variant</th>
+                        <th>Scale Ratio</th>
+                        <th>Stock Inventory</th>
+                        <th>Availability</th>
+                        <th style="text-align: right; width: 140px;">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="variantTableBody">
+                      <!-- Rendered dynamically by addNewProduct.js -->
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Empty state when no variants are present -->
+                <div class="variant-empty-state" id="variantEmptyState" style="display: none;">
+                  <div class="empty-icon">🏎️</div>
+                  <p class="empty-title">No Variants Configured Yet</p>
+                  <p class="empty-sub">Fill out the variant form above and click <strong>Add Variant</strong> to create your first color and scale variant.</p>
+                </div>
+              </div>
+
+              <input type="hidden" id="productVariants" name="productVariants" value='<%= typeof product !== "undefined" ? JSON.stringify(product.variant || []) : "[]" %>'>
             </div>
 
             <!-- ===== TECHNICAL SPECIFICATION ===== -->

@@ -236,45 +236,43 @@ form.addEventListener('submit', async (e) => {
 // natively too — no fetch, no preventDefault here on a valid click.
 // We only prevent the click while the cooldown is active, since a
 // disabled <a> still needs JS to stop navigation during cooldown.
-resendLink.addEventListener('click', (e) => {
-  e.preventDefault();
+// resendLink.addEventListener('click', (e) => {
+//   e.preventDefault();
 
-  if (resendLink.classList.contains('is-disabled') || isSubmitting) {
-    return;
-  }
+//   if (resendLink.classList.contains('is-disabled') || isSubmitting) {
+//     return;
+//   }
 
-  clearError();
-  showStatus('', '');
-  resetOtpBoxes();
-  otpBoxes[0].focus();
+//   clearError();
+//   showStatus('', '');
+//   resetOtpBoxes();
+//   otpBoxes[0].focus();
 
-  isSubmitting = true;
-  resendLink.classList.add('is-disabled');
-  resendLink.setAttribute('aria-disabled', 'true');
+//   isSubmitting = true;
+//   resendLink.classList.add('is-disabled');
+//   resendLink.setAttribute('aria-disabled', 'true');
 
-  // Flag the resend intent for the server via a hidden input, then let
-  // the browser perform the real native submit/navigation.
-  let resendFlag = form.querySelector('input[name="resend"]');
-  if (!resendFlag) {
-    resendFlag = document.createElement('input');
-    resendFlag.type = 'hidden';
-    resendFlag.name = 'resend';
-    form.appendChild(resendFlag);
-  }
-  resendFlag.value = '1';
+//   let resendFlag = form.querySelector('input[name="resend"]');
+//   if (!resendFlag) {
+//     resendFlag = document.createElement('input');
+//     resendFlag.type = 'hidden';
+//     resendFlag.name = 'resend';
+//     form.appendChild(resendFlag);
+//   }
+//   resendFlag.value = '1';
 
-  if (typeof form.requestSubmit === 'function') {
-    form.requestSubmit(resendLink);
-  } else {
-    form.submit();
-  }
+//   if (typeof form.requestSubmit === 'function') {
+//     form.requestSubmit(resendLink);
+//   } else {
+//     form.submit();
+//   }
 
-  // Restart both countdowns optimistically; if the server round-trips
-  // back to this same page (no full reload), these keep the UI honest.
-  startResendCooldown(RESEND_COOLDOWN_SECONDS);
-  startOtpExpiryCountdown(OTP_EXPIRY_SECONDS);
-  isSubmitting = false;
-});
+//   // Restart both countdowns optimistically; if the server round-trips
+//   // back to this same page (no full reload), these keep the UI honest.
+//   startResendCooldown(RESEND_COOLDOWN_SECONDS);
+//   startOtpExpiryCountdown(OTP_EXPIRY_SECONDS);
+//   isSubmitting = false;
+// });
 
 // Kick off the initial expiry countdown on page load, since this page is
 // only rendered after an OTP has already been sent server-side.

@@ -7,7 +7,8 @@
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/user/home.css">
+    <link rel="stylesheet" href="/css/user/home.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
     <title>OG_CARS - Shope</title>
 </head>
 <body>
@@ -18,7 +19,7 @@
   <div class="navbar-inner">
     <div class="brand">OG_CARS</div>
     <div class="nav-links">
-      <a class="nav-link active" href="#">Shop</a>
+      <a class="nav-link active" href="/home" aria-current="page">Shop</a>
       <a class="nav-link" href="/category">Categories</a>
       <a class="nav-link" href="#">About</a>
       <a class="nav-link" href="#">Faq</a>
@@ -28,19 +29,20 @@
         <button class="icon-btn" aria-label="Search">
           <span class="material-symbols-outlined">search</span>
         </button>
-        <a href="/user/wishlist" class="icon-btn" aria-label="Wishlist">
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
           <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
         </a>
         <a href="/mainCart" class="icon-btn icon-btn-cart" aria-label="Cart">
           <span class="material-symbols-outlined">shopping_cart</span>
           <span class="cart-dot"></span>
         </a>
-        <a href="/profile" class="icon-btn" aria-label="Account" class="profileBt" id="profile-button">
+        <a href="/profile" class="icon-btn profileBt" aria-label="Account" id="profile-button">
           <span class="material-symbols-outlined">person</span>
         </a>
-        <a class="icon-btn menu-btn" aria-label="Menu">
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
           <span class="material-symbols-outlined">menu</span>
-        </a>
+        </button>
       </div>
     </div>
   </div>
@@ -69,9 +71,9 @@
           The all-new VXR-8 Truggy delivers unprecedented telemetry feedback and raw brushless power. Pre-orders open now for elite racing league members.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-primary">
+          <a href="/category" class="btn btn-primary">
             <span class="btn-inner">SHOP NOW <span class="material-symbols-outlined btn-icon">arrow_forward</span></span>
-          </button>
+          </a>
           <button class="btn btn-outline">
             <span class="btn-inner">WATCH TRAILER</span>
           </button>
@@ -290,5 +292,6 @@
   </div>
 </footer>
 <script src="js/user/home.js"></script>
+<script src="/js/user/cartCount.js"></script>
 </body>
-</html>     
+</html>

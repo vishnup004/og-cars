@@ -61,6 +61,9 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => toast.remove(), 250);
     }
   }
+  if (wishlistMessage) {
+    showToast(wishlistMessage, "error");
+  }
 
   // ---------- Helpers ----------
   function updateCount() {
@@ -81,6 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
       card.remove();
       updateCount();
+      window.dispatchEvent(new CustomEvent("wishlist:updated"));
     }, 220);
   }
 
@@ -96,8 +100,10 @@ document.addEventListener("DOMContentLoaded", () => {
         (sum, i) => sum + Number(i.quantity),
         0,
       );
-      navCartDot.textContent = count > 0 ? count : "";
-      navCartDot.style.display = count > 0 ? "" : "none";
+      navCartDot.textContent = count > 99 ? "99+" : String(count);
+      navCartDot.hidden = false;
+      navCartDot.style.display = "inline-flex";
+      window.dispatchEvent(new CustomEvent("cart:updated", { detail: { count } }));
     } catch (err) {
       console.warn("Could not refresh cart count:", err.message);
     }
@@ -141,7 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const { ok, data } = await removeFromWishlist(productId);
         if (ok) {
           removeCard(card);
-          showToast("Removed from wishlist", "info");
+          showToast("Item removed from wishlist", "info");
         } else {
           btn.disabled = false;
           showToast(data.message || "Could not remove item.", "error");

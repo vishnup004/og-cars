@@ -9,6 +9,9 @@
     >
     <link rel="stylesheet" href="/css/user/home.css">
     <link rel="stylesheet" href="/css/user/category.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/wishlist.css">
 
     <title>OG_CARS - Category</title>
 </head>
@@ -20,7 +23,7 @@
     <div class="brand">OG_CARS</div>
     <div class="nav-links">
       <a class="nav-link" href="/home">Shop</a>
-      <a class="nav-link active" href="/category">Category</a>
+      <a class="nav-link active" href="/category" aria-current="page">Categories</a>
       <a class="nav-link" href="#">About</a>
       <a class="nav-link" href="#">Faq</a>
     </div>
@@ -29,17 +32,18 @@
         <button class="icon-btn" aria-label="Search">
           <span class="material-symbols-outlined">search</span>
         </button>
-        <a href="/user/wishlist" class="icon-btn" aria-label="Wishlist">
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
           <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
         </a>
         <a href="/mainCart" class="icon-btn icon-btn-cart" aria-label="Cart">
           <span class="material-symbols-outlined">shopping_cart</span>
           <span class="cart-dot"></span>
         </a>
-        <a href="/profile" class="icon-btn" aria-label="Account" class="profileBt" id="profile-button">
+        <a href="/profile" class="icon-btn profileBt" aria-label="Account" id="profile-button">
           <span class="material-symbols-outlined">person</span>
         </a>
-        <button class="icon-btn menu-btn" aria-label="Menu">
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
           <span class="material-symbols-outlined">menu</span>
         </button>
       </div>
@@ -294,6 +298,9 @@
           <div class="product-card" data-name="<%= product.productName %>" data-price="<%= product.price %>" data-category="<%= product.category%>">
             <div class="product-media">
               <img class="product-img" alt="<%= product.productName %>" src="<%= product.images[0] %>">
+              <button class="product-wishlist-btn" type="button" aria-label="Add to wishlist" data-product-id="<%= product._id %>">
+                <span class="material-symbols-outlined">favorite_border</span>
+              </button>
             </div>
             <div class="product-body cat-product-body">
               <h3 class="product-name cat-product-name"><%= product.productName %></h3>
@@ -452,7 +459,7 @@
           <!-- PAGE NUMBER BUTTONS -->
           <div class="page-numbers" id="page-numbers">
             <% for( let i = 1 ; i <=   totalPage ; i++ ) { %>
-            <a id="next-page" class="page-btn page-num <%= currentPage === i ? 'active' : '' %>" href="/category?page=<%= i %><%= searchValue ? '&search=' + encodeURIComponent(searchValue) : '' %>"><%= i %></a>
+            <a id="next-page" class="page-btn page-num <%= currentPage === i ? 'active' : '' %>" href="/category?page=<%= i %><%= searchValue ? '&search=' + encodeURIComponent(searchValue) : '' %>" <%= currentPage === i ? 'aria-current="page"' : '' %>><%= i %></a>
             <% } %>
             <!-- <span class="page-ellipsis">…</span>
             <a class="page-btn page-num" href="/category?page=<%= totalPage %><%= searchValue ? '&search=' + encodeURIComponent(searchValue) : '' %>" ><%= totalPage%></a> -->
@@ -504,6 +511,18 @@
     <p>© 2024 HYPER_RC MOTORSPORTS. ENGINEERED FOR PRECISION.</p>
   </div>
 </footer>
+<script src="/js/user/toast.js"></script>
 <script src="/js/user/category.js"></script>
+<script src="/js/user/cartCount.js"></script>
+<script src="/js/user/wishlist.js"></script>
+
+<script>
+  <% if (typeof flashError !== "undefined" && flashError.length) { %>
+        showToast(<%- JSON.stringify(flashError[0]) %>, "error");
+      <% } %>
+      <% if (typeof flashSuccess !== "undefined" && flashSuccess.length) { %>
+        showToast(<%- JSON.stringify(flashSuccess[0]) %>, "success");
+      <% } %>
+</script>
 </body>
 </html>

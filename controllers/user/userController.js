@@ -22,6 +22,7 @@ export let signup = async (req, res) => {
         
         // console.log("result was successfull")
         const otp = await sendOtpEmail(email);
+        console.log(`otp sent to user email : ${otp}`)
         req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
         req.session.otp = otp;
         req.session.userData = {    
@@ -249,26 +250,26 @@ export const login = async (req, res) => {
 }
 
 export const signupResendOtp = async (req, res) => {
-    console.log(`resentOtp function hitted and user email : ${req.session.userData.email}`)
+    console.log(`resentOtp function hitted and user email `)
     const email = req.session.userData.email;
-    
-    try{
     if(!email){
         return res.status(400).json({
-            success : false,
+            success : false,                                                                                                                    
             message : "Session expired"
         })
     };
+
+    if(req.session.otpExpiry && Date.now() < req.session.otpExpiry) {
+        return res.redirect("/signupOtp")
+    }
 
     const otp = await sendOtpEmail(email);
     req.session.otp = otp;
     req.session.otpExpiry = Date.now() + 5 * 60 * 1000
     console.log(`resent otp : ${otp}`)
         return res.redirect("/signupOtp")
-    }catch(error){
-        console.log(`this error comes from resendotp controll fun: ${error}`)
     }
-};
+
 
 export const forgetPassResendOtp = async (req, res) => {
     const email = req.session.varifyEmail;

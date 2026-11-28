@@ -83,6 +83,7 @@
 
     width: 100%;
     min-height: 560px;
+    background: #fff;
 
     display: flex;
     align-items: center;
@@ -703,12 +704,21 @@
 
 .pdp-related-card {
     min-width: 0;
-
-    text-decoration: none;
 }
 
 .pdp-related-card .product-media {
     overflow: hidden;
+}
+
+.pdp-related-image-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.pdp-related-body {
+    color: inherit;
+    text-decoration: none;
 }
 
 .pdp-related-card .product-img {

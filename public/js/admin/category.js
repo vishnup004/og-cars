@@ -114,7 +114,7 @@ function initSearchField() {
           </span>
       </div>
 
-      <span class="status-badge ${cat.status === "active" ? "active" : "blocked"}" data-status-id="${cat._id}"> ${cat.status === "active" ? "Listed" : "Unlisted"} </span>
+      <span class="status-badge ${cat.status === "active" ? "status-active" : "status-blocked"}" data-status-id="${cat._id}" aria-live="polite">${cat.status === "active" ? "Listed" : "Unlisted"}</span>
 
       <div class="actions-cell">
 
@@ -219,40 +219,24 @@ function initListUnlist() {
        */
 
       const row = button.closest(".category-row");
+      const statusBadge = row?.querySelector(".status-badge");
+      const isListed = action === "list";
+
+      button.classList.toggle("block-btn", isListed);
+      button.classList.toggle("unblock-btn", !isListed);
+      button.title = isListed ? "Unlist category" : "List category";
+      button.setAttribute("aria-label", `${isListed ? "Unlist" : "List"} category`);
+      button.setAttribute("aria-pressed", String(isListed));
+
+      if (statusBadge) {
+        statusBadge.classList.toggle("status-active", isListed);
+        statusBadge.classList.toggle("status-blocked", !isListed);
+        statusBadge.textContent = isListed ? "Listed" : "Unlisted";
+      }
 
       if (action === "unlist") {
-        // Change button from block-btn -> unblock-btn
-        button.classList.remove("block-btn");
-        button.classList.add("unblock-btn");
-
-        button.title = "List category";
-
-        // Change status badge
-        const statusBadge = row?.querySelector(".status-badge");
-
-        if (statusBadge) {
-          statusBadge.classList.remove("status-active");
-          statusBadge.classList.add("status-blocked");
-          statusBadge.textContent = "Unlisted";
-        }
-
         showToast("Category unlisted.");
       } else {
-        // Change button from unblock-btn -> block-btn
-        button.classList.remove("unblock-btn");
-        button.classList.add("block-btn");
-
-        button.title = "Unlist category";
-
-        // Change status badge
-        const statusBadge = row?.querySelector(".status-badge");
-
-        if (statusBadge) {
-          statusBadge.classList.remove("status-blocked");
-          statusBadge.classList.add("status-active");
-          statusBadge.textContent = "Listed";
-        }
-
         showToast("Category listed.");
       }
     } catch (error) {

@@ -9,6 +9,7 @@
     >
     <link rel="stylesheet" href="/css/user/home.css">
     <link rel="stylesheet" href="/css/user/wishList.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
 
     <title>OG_CARS - My Garage Wishlist</title>
 </head>
@@ -31,6 +32,7 @@
         </button>
         <a href="/wishlist" class="icon-btn active" aria-label="Wishlist">
           <span class="material-symbols-outlined">favorite</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
         </a>
         <a href="/mainCart" class="icon-btn icon-btn-cart" aria-label="Cart">
           <span class="material-symbols-outlined">shopping_cart</span>
@@ -39,7 +41,7 @@
         <a href="/profile" class="icon-btn" aria-label="Account" id="profile-button">
           <span class="material-symbols-outlined">person</span>
         </a>
-        <button class="icon-btn menu-btn" aria-label="Menu">
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
           <span class="material-symbols-outlined">menu</span>
         </button>
       </div>
@@ -55,7 +57,7 @@
       <div class="wl-title-row">
         <span class="wl-title-bar"></span>
         <h1 class="wl-title">MY GARAGE <span class="accent">WISHLIST</span></h1>
-        <span class="wl-count" id="wl-count">4 MACHINES RESERVED</span>
+        <span class="wl-count" id="wl-count"><%= totalAvailableProducts %> MACHINES RESERVED</span>
       </div>
     </div>
   </section>
@@ -66,113 +68,35 @@
 
       <div class="wl-grid" id="wl-grid">
 
+        <% wishlist?.products?.forEach(product => { %>
         <!-- Card 1 -->
-        <article class="wl-card" data-id="p1">
+        <article class="wl-card" data-id="<%= product._id %>">
           <div class="wl-media">
-            <button class="wl-remove" data-action="remove" aria-label="Remove Traxxas TRX-4 from wishlist">
+            <button class="wl-remove" data-action="remove" aria-label="<%= product.productName %>">
               <span class="material-symbols-outlined">close</span>
             </button>
-            <a href="/product/p1" class="wl-media-link">
-              <img class="wl-img" src="https://images.unsplash.com/photo-1594787318286-3d835c1d207f?w=800&q=80" alt="Traxxas TRX-4">
+            <a href="/product/<%= product._id %>" class="wl-media-link">
+              <img class="wl-img" src="<%= product.images?.[0] %>" alt="<%= product.productName %>">
             </a>
             <span class="wl-status wl-status-in-stock">IN STOCK</span>
           </div>
           <div class="wl-body">
-            <h3 class="wl-name"><a href="/product/p1">TRAXXAS TRX-4</a></h3>
-            <p class="wl-meta">CHASSIS: ALL-TERRAIN • SCALE: 1/10</p>
+            <h3 class="wl-name"><a href="/product/<%= product._id %>"><%= product.productName%></a></h3>
+            <p class="wl-meta"><%= product.chassisMaterial%></p>
             <div class="wl-price-row">
-              <span class="wl-price">₹54,900</span>
-              <span class="wl-old-price">₹59,900</span>
-              <span class="wl-off">(8% OFF)</span>
+              <span class="wl-price">₹<%= product.price %></span>
+              <!-- <span class="wl-old-price">₹59,900</span>
+              <span class="wl-off">(8% OFF)</span> -->
             </div>
-            <button class="btn btn-primary wl-move-btn" data-action="move">
+            <!-- <button class="btn btn-primary wl-move-btn" data-action="move">
               <span class="btn-inner">
                 <span class="material-symbols-outlined">shopping_bag</span>
                 MOVE TO CART
               </span>
-            </button>
+            </button> -->
           </div>
         </article>
-
-        <!-- Card 2 -->
-        <article class="wl-card" data-id="p2">
-          <div class="wl-media">
-            <button class="wl-remove" data-action="remove" aria-label="Remove Rofun Baja 5B from wishlist">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-            <a href="/product/p2" class="wl-media-link">
-              <img class="wl-img" src="https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=80" alt="Rofun Baja 5B">
-            </a>
-            <span class="wl-status wl-status-low-stock">LOW STOCK</span>
-          </div>
-          <div class="wl-body">
-            <h3 class="wl-name"><a href="/product/p2">ROFUN BAJA 5B</a></h3>
-            <p class="wl-meta">MOTOR: 36CC GAS POWERED • SCALE: 1/5</p>
-            <div class="wl-price-row">
-              <span class="wl-price">₹89,500</span>
-            </div>
-            <button class="btn btn-primary wl-move-btn" data-action="move">
-              <span class="btn-inner">
-                <span class="material-symbols-outlined">shopping_bag</span>
-                MOVE TO CART
-              </span>
-            </button>
-          </div>
-        </article>
-
-        <!-- Card 3 -->
-        <article class="wl-card" data-id="p3">
-          <div class="wl-media">
-            <button class="wl-remove" data-action="remove" aria-label="Remove Arrma Infraction from wishlist">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-            <a href="/product/p3" class="wl-media-link">
-              <img class="wl-img" src="https://images.unsplash.com/photo-1600661653561-629509216228?w=800&q=80" alt="Arrma Infraction">
-            </a>
-            <span class="wl-status wl-status-low-stock">LOW STOCK</span>
-          </div>
-          <div class="wl-body">
-            <h3 class="wl-name"><a href="/product/p3">ARRMA INFRACTION</a></h3>
-            <p class="wl-meta">CLASS: AS STREET BASHER • SCALE: 1/8</p>
-            <div class="wl-price-row">
-              <span class="wl-price">₹62,999</span>
-              <span class="wl-old-price">₹64,999</span>
-              <span class="wl-off">(3% OFF)</span>
-            </div>
-            <button class="btn btn-primary wl-move-btn" data-action="move">
-              <span class="btn-inner">
-                <span class="material-symbols-outlined">shopping_bag</span>
-                MOVE TO CART
-              </span>
-            </button>
-          </div>
-        </article>
-
-        <!-- Card 4 -->
-        <article class="wl-card" data-id="p4">
-          <div class="wl-media">
-            <button class="wl-remove" data-action="remove" aria-label="Remove Losi Super Baja from wishlist">
-              <span class="material-symbols-outlined">close</span>
-            </button>
-            <a href="/product/p4" class="wl-media-link">
-              <img class="wl-img" src="https://images.unsplash.com/photo-1594787318286-3d835c1d207f?w=800&q=80&sat=-50" alt="Losi Super Baja">
-            </a>
-            <span class="wl-status wl-status-in-stock">IN STOCK</span>
-          </div>
-          <div class="wl-body">
-            <h3 class="wl-name"><a href="/product/p4">LOSI SUPER BAJA</a></h3>
-            <p class="wl-meta">MOTOR: BRUSHLESS • SCALE: 1/6</p>
-            <div class="wl-price-row">
-              <span class="wl-price">₹1,19,900</span>
-            </div>
-            <button class="btn btn-primary wl-move-btn" data-action="move">
-              <span class="btn-inner">
-                <span class="material-symbols-outlined">shopping_bag</span>
-                MOVE TO CART
-              </span>
-            </button>
-          </div>
-        </article>
+        <% }) %>
 
       </div>
 
@@ -220,6 +144,12 @@
   </div>
 </footer>
 
+<script>
+  console.log("message : ", <%- JSON.stringify(message || null) %>);
+    const wishlistMessage = <%- JSON.stringify(message || null) %>;
+</script>
+
 <script src="/js/user/wishList.js"></script>
+<script src="/js/user/cartCount.js"></script>
 </body>
 </html>

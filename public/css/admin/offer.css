@@ -585,8 +585,8 @@ input, textarea, select{font-family:inherit; color:inherit;}
 /* ===== TOAST ===== */
 .toast{
   position: fixed;
-  bottom: 24px; left: 50%;
-  transform: translateX(-50%) translateY(20px);
+  top: max(20px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%) translateY(-20px);
   background: var(--panel-2);
   border: 1px solid var(--border);
   color: var(--text);

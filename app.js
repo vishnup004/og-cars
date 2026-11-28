@@ -4,6 +4,7 @@ import passport from "passport";
 import "./config/passportConfig.js"
 import {connectDB} from "./config/db.js"
 import {sessionConfig} from "./config/session.js";
+import flash from "connect-flash"
 import methodOverride from "method-override"
 import userRouter from "./routes/user/userRouter.js";
 import adminRouter from "./routes/admin/adminRouter.js";
@@ -21,10 +22,15 @@ app.use(methodOverride("_method"))
 app.use(nocache())
 
 app.use(sessionConfig);
+app.use(flash())
 
 app.use(passport.initialize())
 app.use(passport.session());
-
+app.use((req, res, next) => {
+    res.locals.flashError = req.flash('error')
+    res.locals.flashSuccess = req.flash('success')
+    next();
+})
 app.use(userRouter)
 app.use(adminRouter)
 

@@ -9,12 +9,16 @@ export const productPage = async (req, res) => {
     
     // if (!mongoose.isValidObjectId(productId)) return res.redirect("/category");
 
-    const product = await productModel.findById(productId);
+    const product = await productModel.findOne({
+        _id : productId,
+        status : "list"
+    });
 
-    if (!product || product.status === "unlist"){
-        return res.redirect("/category");
-    } 
-
+    if(!product){
+        req.flash("error" , "This product is no longer available")
+        return res.redirect("/category")
+    }
+    
     const variants = product.variant || [];
     const clrs = [...new Set(variants.map((variant) => variant.color))];
     const price = product.price;
@@ -39,6 +43,11 @@ export const addToCart = async (req, res) => {
     const userId = req.session.user.id;
     const qty = Number(quantity);
 
+    if(qty > 5){
+        req.flash("error", "Only 5 quantity purchase at a time");
+        return res.redirect("/product")
+    }
+
     if (!mongoose.isValidObjectId(productId)){
         return res.json({ 
             success: false,
@@ -47,12 +56,19 @@ export const addToCart = async (req, res) => {
     } 
 
     const product = await productModel.findById(productId);
-    if (!product || product.status === "unlist"){
+    if (!product){
         return res.json({ 
             success: false, 
             message: "Product not found" 
         });
-    } 
+    }
+
+    if(product.status === "unlist"){
+        return res.json({
+            success : false,
+            message : "This product is currently unavailable"
+        })
+    }
 
     const selectedColor = typeof color === "string" ? color : "";
     const selectedScale = typeof scale === "string" ? scale : "";
@@ -78,25 +94,7 @@ export const addToCart = async (req, res) => {
         });
     }
     
-    const LIMIT = cart?.items.reduce((total, item) => {
-        return total + Number(item.quantity)
-    },0) ?? 0;  
-    console.log("LIMIT :", LIMIT)
-
-    const NEWTOTAL = LIMIT + qty;
-
     let updatedCart;
-    if(NEWTOTAL > 5){
-        // if (existingItem) {
-        //     updatedCart = await cartModel.findOneAndUpdate({ userId, "items._id": existingItem._id },{ $inc: { "items.$.quantity": qty }});
-        // } 
-        return res.json({
-            success : false,
-            code : "CART_LIMIT",
-            message : "Maximum purchase limit reached. You can purchase up to 5 items at a time."
-        })
-    }
-
     
     if (existingItem) {
         updatedCart = await updateProductQuantityService(userId, existingItem._id, qty);
@@ -136,7 +134,7 @@ export const addToCart = async (req, res) => {
             image : product.images?.[0] || "",
             price : product.price
         }
-        const result = await createNewCart(obj)
+        updatedCart  = await createNewCart(obj)
     }
 
     return res.json({

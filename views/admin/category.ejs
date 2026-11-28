@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/css/admin/category.css">
+    <link rel="stylesheet" href="/css/admin/common-ui.css">
     <title>Document</title>
 </head>
 <body>
@@ -175,7 +176,7 @@
                 <span class="row-products-count"></span>
               </div>
  
-              <span class="status-badge <%= cat.status === 'active' ? 'active' : 'blocked' %>" data-status-id="<%= cat._id%>">
+              <span class="status-badge <%= cat.status === 'active' ? 'status-active' : 'status-blocked' %>" data-status-id="<%= cat._id%>" aria-live="polite">
                 <%= cat.status === 'active' ? 'Listed' : 'Unlisted'%>
               </span>
  
@@ -207,13 +208,13 @@
           <div class="pagination-bar">
             <span class="pagination-info">Page <%= currentPage%> of <%= totalPage%></span>
             <div class="pagination-controls">
-              <a class="page-btn disabled" href="/admin/category?search=&page=<%= currentPage > 1 ? currentPage - 1 : currentPage %>" aria-disabled="true">‹</a>
-              <% for(let i = 1 ; i < totalPage ; i++ ) { %>
-                <a class="page-btn active" href="/admin/category?search=&page=<%= i%>"><%= i%></a>
+              <a class="page-btn <%= currentPage <= 1 ? 'disabled' : '' %>" href="/admin/category?search=&page=<%= currentPage > 1 ? currentPage - 1 : currentPage %>" aria-label="Previous page" <%= currentPage <= 1 ? 'aria-disabled="true"' : '' %>>‹</a>
+              <% for(let i = 1 ; i <= totalPage ; i++ ) { %>
+                <a class="page-btn <%= currentPage === i ? 'active' : '' %>" href="/admin/category?search=&page=<%= i%>" <%= currentPage === i ? 'aria-current="page"' : '' %>><%= i%></a>
                 <% } %>
               
               
-              <a class="page-btn" href="/admin/category?search=&page=<%= totalPage > currentPage ? currentPage + 1 : currentPage%>">›</a>
+              <a class="page-btn <%= currentPage >= totalPage ? 'disabled' : '' %>" href="/admin/category?search=&page=<%= totalPage > currentPage ? currentPage + 1 : currentPage%>" aria-label="Next page" <%= currentPage >= totalPage ? 'aria-disabled="true"' : '' %>>›</a>
             </div>
           </div>
         </div>
@@ -301,6 +302,17 @@
  
   <!-- ===== TOAST ===== -->
   <div class="toast" id="toast"></div>
+  <!-- <% if (flashError && flashError.length > 0) { %>
+    <div class="flash-message flash-error">
+        <%= flashError[0] %>
+    </div>
+<% } %>
+
+<% if (flashSuccess && flashSuccess.length > 0) { %>
+    <div class="flash-message flash-success">
+        <%= flashSuccess[0] %>
+    </div>
+<% } %> -->
  
 <script src="/js/admin/category.js"></script>
 </body>
