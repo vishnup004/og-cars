@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/user/home.css">
+    <link rel="stylesheet" href="/css/user/category.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/checkout.css">
+    <link rel="stylesheet" href="/css/user/trackOrder.css">
+
+    <title>OG_CARS - Track Your Order</title>
+</head>
+<body>
+<%
+  const currentStatus = String(order.orderStatus || "PENDING").toUpperCase();
+  const orderStatusLabel = currentStatus.replace(/_/g, " ");
+
+  const isOrderCancelled = currentStatus === "CANCELLED";
+  const isOrderDelivered = currentStatus === "DELIVERED";
+  const returnStatus = order.returnRequest?.status || "NONE";
+  const isReturnRequested = returnStatus !== "NONE";
+  const pickupDateValue = String(order.returnRequest?.pickupDate || "").trim();
+  const pickupDateObject = pickupDateValue
+    ? new Date(`${pickupDateValue.slice(0, 10)}T00:00:00`)
+    : null;
+  const pickupDateLabel = pickupDateValue
+    ? pickupDateObject && !Number.isNaN(pickupDateObject.getTime())
+      ? pickupDateObject.toLocaleDateString("en-IN", { dateStyle: "medium" })
+      : pickupDateValue
+    : "";
+  const returnTrackingStatus = returnStatus;
+  const returnStatusLabel = returnTrackingStatus.replace(/_/g, " ");
+
+  const isOrderActive = !isOrderCancelled && !isOrderDelivered;
+  const trackingStages = [
+    {
+      status: "PENDING",
+      title: "Pending",
+      description: "Your order has been received and is waiting to be processed."
+    },
+    {
+      status: "PROCESSING",
+      title: "Processing",
+      description: "Your order is being prepared for shipment."
+    },
+    {
+      status: "SHIPPED",
+      title: "Shipped",
+      description: "Your order has been dispatched and is on its way."
+    },
+    {
+      status: "DELIVERED",
+      title: "Delivered",
+      description: "Your order has been delivered."
+    }
+  ];
+  const currentTrackingStage = trackingStages.findIndex((stage) => stage.status === currentStatus);
+  const activeTrackingStage = Math.max(currentTrackingStage, 0);
+%>
+
+<!-- Top Navigation Bar -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="brand" href="/home">OG_CARS</a>
+    <div class="nav-links">
+      <a class="nav-link" href="/home">Shop</a>
+      <a class="nav-link" href="/category">Categories</a>
+      <a class="nav-link" href="#">About</a>
+      <a class="nav-link" href="#">Faq</a>
+    </div>
+    <div class="nav-actions">
+      <div class="icon-buttons">
+        <button class="icon-btn" aria-label="Search" type="button">
+          <span class="material-symbols-outlined">search</span>
+        </button>
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
+          <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
+        </a>
+        <a class="icon-btn icon-btn-cart" href="/mainCart" aria-label="Cart">
+          <span class="material-symbols-outlined">shopping_cart</span>
+          <span class="cart-dot" id="nav-cart-dot"></span>
+        </a>
+        <a href="/profile" class="icon-btn" aria-label="Account" id="profile-button">
+          <span class="material-symbols-outlined">person</span>
+        </a>
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content" id="trackOrderContent">
+
+  <!-- Page Header / Breadcrumb -->
+
+  <section class="cat-page-header">
+    <div class="cat-page-header-inner">
+      <p class="cat-breadcrumb">
+        <a href="/home">HOME</a>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <a href="/orders">MY ORDERS</a>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <span>TRACK ORDER</span>
+      </p>
+
+      <div class="co-header-title-row">
+        <div class="tr-title-block">
+          <span class="tr-order-id">ORDER #<%= orderId%></span>
+          <h1 class="cat-page-title">
+            TRACK YOUR <span class="accent">ORDER</span>
+          </h1>
+        </div>
+        <div class="tr-header-actions">
+          <div class="tr-status-pill <%= isOrderCancelled ? 'cancelled' : (isReturnRequested ? 'return-requested' : (isOrderDelivered ? 'delivered' : 'active')) %>"
+               aria-label="<%= isReturnRequested ? 'Return status: ' + returnStatusLabel : 'Order status: ' + orderStatusLabel %>">
+            <span class="material-symbols-outlined"><%= isOrderCancelled ? "cancel" : (isReturnRequested ? "assignment_return" : (isOrderDelivered ? "task_alt" : "local_shipping")) %></span>
+            <span><%= isReturnRequested ? returnStatusLabel : orderStatusLabel %></span>
+          </div>
+          <% if (isOrderDelivered) { %>
+            <button type="button" class="download-invoice-btn" data-order-id="<%= orderId %>">
+              <span class="material-symbols-outlined" aria-hidden="true">download</span>
+              Download invoice
+            </button>
+            <% if (isReturnRequested) { %>
+              <button type="button" class="tr-action-btn tr-return-order-btn" disabled>
+                <span class="material-symbols-outlined" aria-hidden="true">assignment_return</span>
+                Return requested
+              </button>
+            <% } else { %>
+              <button type="button" class="tr-action-btn tr-return-order-btn" data-return-trigger data-return-scope="order">
+                <span class="material-symbols-outlined" aria-hidden="true">assignment_return</span>
+                Return entire order
+              </button>
+            <% } %>
+          <% } else if (isOrderActive) { %>
+          <button type="button" class="btn-co-cancel tr-cancel-order-btn" 
+            data-cancel-url="/user/trackOrder/cancel-order/<%= orderId %>">
+            <span class="material-symbols-outlined" aria-hidden="true">cancel</span>
+            Cancel Order
+          </button>
+          <% } %>
+          <% if (isOrderDelivered) { %>
+            <p class="tr-action-notice" id="trActionNotice" role="status" aria-live="polite" hidden></p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="checkout-layout">
+    <div class="checkout-layout-inner">
+
+      <!-- ================= LEFT COLUMN ================= -->
+      <div class="checkout-main">
+
+        <!-- Hero / status message -->
+        <!-- Hero / status message -->
+        <%
+        const heroItems = order.items || [];
+        const heroFirst = heroItems.length ? heroItems[0].productName : "Your order";
+        const heroExtra = heroItems.length - 1;
+        
+        %>
+        <div class="co-step-card glass-card tr-hero <%= isOrderCancelled ? 'tr-hero-cancelled' : '' %>">
+        <div class="tr-hero-text">
+            <h2 class="tr-hero-title">
+            <%= heroFirst %>
+            <% if (heroExtra > 0) { %>
+                <span class="tr-hero-more">+<%= heroExtra %> MORE</span>
+            <% } %>
+            </h2>
+            <p class="tr-hero-desc"><%= isOrderCancelled
+              ? "This order has been cancelled and will not be shipped. Cancellation actions are no longer available."
+              : (isReturnRequested
+                ? "Your return request has been received. Follow its progress in the return tracking timeline below."
+                : (isOrderDelivered
+                  ? "Your order has been delivered. You can download the invoice or start a return below."
+                  : trackingStages[activeTrackingStage].description)) %></p>
+        </div>
+        </div>
+
+        <% if (!isReturnRequested) { %>
+        <!-- Tracking History -->
+        <div class="co-step-card glass-card">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge"><span class="material-symbols-outlined" style="font-size:16px;">route</span></span>
+              <h2 class="co-step-title">TRACKING HISTORY</h2>
+            </div>
+            <% if (isOrderActive) { %>
+              <span class="tr-eta">STATUS: <strong><%= orderStatusLabel %></strong></span>
+            <% } %>
+          </div>
+
+          <div class="co-step-body">
+            <!-- Step states: "done", "current", or "upcoming". -->
+            <ol class="tr-timeline">
+
+              <% if (isOrderCancelled) { %>
+              <li class="tr-step done">
+                <span class="tr-step-node">
+                  <span class="material-symbols-outlined">check</span>
+                </span>
+                <div class="tr-step-content">
+                  <div class="tr-step-top">
+                    <h3 class="tr-step-title">Order Received</h3>
+                    <span class="tr-step-date"><%= order.createdAt ? new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "" %></span>
+                  </div>
+                  <p class="tr-step-desc">Your order was received.</p>
+                </div>
+              </li>
+
+              <li class="tr-step cancelled current">
+                <span class="tr-step-node">
+                  <span class="material-symbols-outlined">close</span>
+                </span>
+                <div class="tr-step-content">
+                  <div class="tr-step-top">
+                    <h3 class="tr-step-title">Order Cancelled</h3>
+                    <span class="tr-step-date"><%= order.updatedAt ? new Date(order.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "" %></span>
+                  </div>
+                  <p class="tr-step-desc">This order has been cancelled. No further delivery updates will be shown.</p>
+                </div>
+              </li>
+              <% } else { %>
+                <% trackingStages.forEach((stage, index) => {
+                  const isComplete = index < activeTrackingStage;
+                  const isCurrent = index === activeTrackingStage;
+                  const stepClass = isComplete
+                    ? "done"
+                    : (isCurrent
+                      ? (isOrderDelivered ? "done current" : "current")
+                      : "upcoming");
+                  const stepDate = stage.status === "PENDING"
+                    ? order.createdAt
+                    : (isCurrent ? order.updatedAt : null);
+                %>
+                <li class="tr-step <%= stepClass %>">
+                  <span class="tr-step-node">
+                    <% if (isComplete || (isCurrent && isOrderDelivered)) { %>
+                      <span class="material-symbols-outlined">check</span>
+                    <% } else if (isCurrent) { %>
+                      <span class="material-symbols-outlined">task_alt</span>
+                    <% } else { %>
+                      <span class="tr-step-dot"></span>
+                    <% } %>
+                  </span>
+                  <div class="tr-step-content">
+                    <div class="tr-step-top">
+                      <h3 class="tr-step-title"><%= stage.title %></h3>
+                      <% if (stepDate) { %>
+                        <span class="tr-step-date"><%= new Date(stepDate).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) %></span>
+                      <% } %>
+                    </div>
+                    <p class="tr-step-desc"><%= stage.description %></p>
+                  </div>
+                </li>
+                <% }) %>
+              <% } %>
+            </ol>
+          </div>
+        </div>
+        <% } %>
+
+        <% if (isReturnRequested) {
+          const returnStages = [
+            { status: "REQUESTED", title: "Return requested", description: "We have received your return request and are reviewing the details." },
+            { status: "PICKUP_SCHEDULED", title: "Pickup scheduled", description: "A pickup will be arranged for the items being returned." },
+            { status: "IN_TRANSIT", title: "Return in transit", description: "Your return is on its way to our returns facility." },
+            { status: "RECEIVED", title: "Return received", description: "Our team has received the returned items for inspection." },
+            { status: "REFUNDED", title: "Refund processed", description: "Your refund has been processed using the original payment method." }
+          ];
+          const activeReturnStage = Math.max(returnStages.findIndex((stage) => stage.status === returnTrackingStatus), 0);
+        %>
+        <section class="co-step-card glass-card tr-return-tracking" aria-labelledby="returnTrackingTitle">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge"><span class="material-symbols-outlined" style="font-size:16px;">assignment_return</span></span>
+              <h2 class="co-step-title" id="returnTrackingTitle">RETURN TRACKING</h2>
+            </div>
+            <span class="tr-return-live-status"><span class="tr-return-live-dot"></span><%= returnStatusLabel %></span>
+          </div>
+          <p class="tr-return-tracking-meta">
+            Requested <%= order.returnRequest.requestedAt ? new Date(order.returnRequest.requestedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "" %>
+            <% if (order.returnRequest.scope === "ITEM") { %>
+              · <%= order.returnRequest.items.map((item) => `${item.productName} × ${item.quantity}`).join(", ") %>
+            <% } else { %>
+              · Entire order
+            <% } %>
+          </p>
+          <ol class="tr-return-timeline">
+            <% returnStages.forEach((stage, index) => {
+              const isComplete = index < activeReturnStage;
+              const isCurrent = index === activeReturnStage;
+            %>
+              <li class="tr-return-timeline-step <%= isComplete ? 'done' : (isCurrent ? 'current' : 'upcoming') %>">
+                <span class="tr-return-timeline-node">
+                  <span class="material-symbols-outlined"><%= isComplete ? "check" : (isCurrent ? "autorenew" : "radio_button_unchecked") %></span>
+                </span>
+                <div class="tr-return-timeline-content">
+                  <div class="tr-return-timeline-heading">
+                    <h3><%= stage.title %></h3>
+                    <% if (index === 0 && order.returnRequest.requestedAt) { %>
+                      <time><%= order.returnRequest.requestedAt ? new Date(order.returnRequest.requestedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "" %></time>
+                    <% } else if (stage.status === "PICKUP_SCHEDULED" && pickupDateLabel) { %>
+                      <time>Pickup date: <%= pickupDateLabel %></time>
+                    <% } %>
+                  </div>
+                  <p><%= stage.description %></p>
+                </div>
+              </li>
+            <% }) %>
+          </ol>
+        </section>
+        <% } %>
+
+        <!-- Delivery address -->
+        <div class="co-step-card glass-card">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge"><span class="material-symbols-outlined" style="font-size:16px;">location_on</span></span>
+              <h2 class="co-step-title">DELIVERY ADDRESS</h2>
+            </div>
+            <!-- <span class="co-addr-label-tag">HOME</span> -->
+          </div>
+          <div class="co-step-body">
+            <p class="co-addr-name"><%= address.name%></p>
+            <p class="co-addr-text"><%= address.addressLine, address.city, address.state, address.pincode%></p>
+            <p class="co-addr-phone"><span class="material-symbols-outlined">phone_iphone</span> +91 <%= address.phone%></p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= RIGHT COLUMN ================= -->
+      <aside class="checkout-sidebar" data-order-id="<%= orderId %>">
+        <div class="co-summary-card glass-card" id="trSummaryCard">
+          <%
+            const activeItems = (order.items || []).filter(item => Number(item.quantity) > 0 && item.status !== "CANCELLED");
+            const totalActiveCount = activeItems.reduce((acc, it) => acc + Number(it.quantity || 1), 0);
+          %>
+          <div class="co-summary-header">
+            <h2 class="co-summary-title">ORDER SUMMARY</h2>
+            <span class="co-item-count-badge" id="orderItemCountBadge"><%= totalActiveCount %> <%= totalActiveCount === 1 ? "ITEM" : "ITEMS" %></span>
+          </div>
+
+          <div class="co-items-scroll" id="trActiveItemsList">
+            <% activeItems.forEach(item => { %>
+            <div class="co-item-row"
+                 data-item-id="<%= item._id %>"
+                 data-return-item-id="<%= item._id %>"
+                 data-product-name="<%= item.productName %>"
+                 data-unit-price="<%= item.price %>"
+                 data-quantity="<%= item.quantity %>"
+                 data-image="<%= item.image %>">
+              <div class="co-item-thumb">
+                <img src="<%= item.image%>" alt="<%= item.productName%>" onerror="this.src='https://placehold.co/100x100/191b23/adc6ff?text=RC+CAR'">
+              </div>
+              <div class="co-item-details">
+                <h3 class="co-item-title"><%= item.productName%></h3>
+                <span class="co-item-tag" data-item-qty-tag>QTY: <%= item.quantity %></span>
+              </div>
+              <div class="co-item-pricing tr-item-pricing">
+                <span class="co-item-final-price <%= isOrderCancelled ? 'tr-cancelled-amount' : '' %>" data-item-price-display>₹<%= Number(item.price || 0).toLocaleString("en-IN") %></span>
+                <% if (isOrderDelivered && isReturnRequested) { %>
+                  <button type="button" class="tr-return-item-btn" disabled>
+                    <span class="material-symbols-outlined" aria-hidden="true">assignment_return</span>
+                    Return requested
+                  </button>
+                <% } else if (isOrderDelivered) { %>
+                  <button type="button" class="tr-return-item-btn" data-return-trigger data-return-scope="item"
+                          data-item-name="<%= item.productName %>">
+                    <span class="material-symbols-outlined" aria-hidden="true">assignment_return</span>
+                    Return item
+                  </button>
+                <% } else if (isOrderActive) { %>
+                  <button type="button" class="tr-cancel-item-link"
+                          data-cancel-url="/user/trackOrder/cancelItem/<%= item._id %>"
+                          aria-label="Cancel <%= item.productName %>">
+                    Cancel item
+                  </button>
+                <% } else if (isOrderCancelled) { %>
+                  <span class="tr-item-cancelled-label">Order cancelled</span>
+                <% } %>
+              </div>
+            </div>
+            <% }) %>
+          </div>
+
+          <div class="co-summary-divider"></div>
+
+          <div class="co-price-breakdown">
+            <div class="co-calc-row">
+              <span class="co-calc-label">Subtotal</span>
+              <span class="co-calc-val <%= isOrderCancelled ? 'tr-cancelled-amount' : '' %>" id="summarySubtotal" data-subtotal="<%= subtotal || 0 %>">₹<%= Number(subtotal || 0).toLocaleString("en-IN") %></span>
+            </div>
+            <div class="co-calc-row">
+              <span class="co-calc-label">Shipping &amp; Handling</span>
+              <span class="co-calc-val"><span class="co-badge-free">FREE</span></span>
+            </div>
+            <div class="co-calc-row">
+              <span class="co-calc-label">Including tax</span>
+              <span class="co-calc-val co-tax-amount">₹10.00</span>
+            </div>
+            <div class="co-calc-row">
+              <span class="co-calc-label">Payment</span>
+              <span class="co-tag-badge"><%= paymentMethod%></span>
+            </div>
+          </div>
+
+          <div class="co-grand-total-box">
+            <div class="co-total-row">
+              <div class="co-total-label-wrap">
+                <span class="co-total-label">TOTAL</span>
+              </div>
+              <strong class="co-total-amount <%= isOrderCancelled ? 'tr-cancelled-amount' : '' %>" id="summaryGrandTotal" data-total="<%= totalAmount || 0 %>">₹<%= Number(totalAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></strong>
+            </div>
+          </div>
+
+          <a href="/contact" class="tr-help-link">
+            <span class="material-symbols-outlined">support_agent</span>
+            NEED HELP WITH THIS ORDER?
+          </a>
+        </div>
+
+        <section class="tr-cancelled-items-ui" id="cancelledItemsUI" aria-label="Cancelled items" hidden>
+          <header class="tr-cancelled-items-ui-header">
+            <h2>Cancelled items</h2>
+            <span id="cancelledItemsCount">0</span>
+          </header>
+          <div class="tr-cancelled-items-ui-list" id="cancelledItemsList"></div>
+        </section>
+
+      </aside>
+
+    </div>
+  </section>
+
+</main>
+
+<section class="tr-return-page" id="returnRequestPage" hidden aria-labelledby="returnPageTitle">
+  <div class="tr-return-page-inner">
+    <button type="button" class="tr-return-back" id="backToTrackOrder">
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      Back to order
+    </button>
+
+    <header class="tr-return-page-header">
+      <span class="tr-return-eyebrow">ORDER #<%= orderId %></span>
+      <h1 id="returnPageTitle">CONFIRM YOUR <span class="accent">RETURN</span></h1>
+      <p>Review the items you want to return and tell us why before confirming your request.</p>
+    </header>
+
+    <div class="tr-return-layout">
+      <div class="tr-return-main">
+        <section class="tr-return-card">
+          <div class="tr-return-card-heading">
+            <div>
+              <span class="tr-return-step">01</span>
+              <h2 id="returnScopeTitle">Items to return</h2>
+            </div>
+            <span class="tr-return-delivered">
+              <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+              DELIVERED
+            </span>
+          </div>
+
+          <div class="tr-return-products" id="returnProductList">
+            <% order.items.forEach(item => { %>
+            <article class="tr-return-product"
+                     data-return-product-id="<%= item._id %>"
+                     data-return-max-quantity="<%= item.quantity %>"
+                     data-return-unit-price="<%= Number(item.price || 0) %>">
+              <img src="<%= item.image %>" alt="<%= item.productName %>"
+                   onerror="this.src='https://placehold.co/100x100/191b23/adc6ff?text=RC+CAR'">
+              <div class="tr-return-product-info">
+                <h3><%= item.productName %></h3>
+                <p class="tr-return-quantity-label">Total quantity: <%= item.quantity %></p>
+              </div>
+              <strong>₹<%= Number(item.price || 0).toLocaleString("en-IN") %></strong>
+              <div class="tr-return-quantity" hidden aria-label="Quantity to return">
+                <button type="button" data-return-quantity-change="-1" aria-label="Return one fewer item">−</button>
+                <span><strong data-return-quantity-value>1</strong><span class="tr-return-quantity-max"> / <%= item.quantity %></span></span>
+                <button type="button" data-return-quantity-change="1" aria-label="Return one more item">+</button>
+              </div>
+            </article>
+            <% }) %>
+          </div>
+        </section>
+
+        <section class="tr-return-card">
+          <div class="tr-return-card-heading">
+            <div>
+              <span class="tr-return-step">02</span>
+              <h2>Reason for return</h2>
+            </div>
+          </div>
+          <fieldset class="tr-return-reasons">
+            <legend>Choose the option that best describes your return</legend>
+            <label><input type="radio" name="returnReason" value="Damaged or defective"> Damaged or defective</label>
+            <label><input type="radio" name="returnReason" value="Wrong item received"> Wrong item received</label>
+            <label><input type="radio" name="returnReason" value="Item does not match description"> Item does not match description</label>
+            <label><input type="radio" name="returnReason" value="Changed my mind"> Changed my mind</label>
+            <label><input type="radio" name="returnReason" value="Other"> Other</label>
+          </fieldset>
+          <label class="tr-return-notes-label" for="returnNotes">Additional details <span>(optional)</span></label>
+          <textarea id="returnNotes" maxlength="500" rows="4" placeholder="Add any details that will help us with your return"></textarea>
+          <p class="tr-return-form-notice" id="returnFormNotice" role="status" aria-live="polite" hidden></p>
+        </section>
+      </div>
+
+      <aside class="tr-return-summary">
+        <section class="tr-return-card">
+          <span class="tr-return-summary-eyebrow">RETURN SUMMARY</span>
+          <h2 id="returnSummaryType">Entire order</h2>
+          <div class="tr-return-summary-row">
+            <span>Order number</span>
+            <strong><%= orderId %></strong>
+          </div>
+          <div class="tr-return-summary-row">
+            <span>Payment method</span>
+            <strong><%= paymentMethod %></strong>
+          </div>
+          <div class="tr-return-summary-total">
+            <span id="returnSummaryAmountLabel">Original order total</span>
+            <strong id="returnSummaryAmount" data-order-total="<%= Number(totalAmount || 0) %>">₹<%= Number(totalAmount || 0).toLocaleString("en-IN") %></strong>
+          </div>
+          <button type="button" class="tr-return-submit" id="submitReturnRequest">
+            Confirm return request
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          </button>
+          <p class="tr-return-disclaimer">After confirmation, your return status and next steps will appear on this order tracking page.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="tr-item-modal-overlay" id="cancelItemModal" aria-hidden="true">
+  <section class="tr-item-modal" role="dialog" aria-modal="true" aria-labelledby="cancelItemModalTitle">
+    <header class="tr-item-modal-header">
+      <h2 id="cancelItemModalTitle">Cancel item</h2>
+      <button class="tr-item-modal-close" type="button" data-close-cancel-modal aria-label="Close dialog">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div class="tr-item-modal-product">
+      <img class="tr-item-modal-image" src="" alt="">
+      <div class="tr-item-modal-product-info">
+        <p class="tr-item-modal-name"></p>
+        <span class="tr-item-modal-label">CANCEL ITEM</span>
+      </div>
+    </div>
+
+    <div class="tr-quantity-control" aria-label="Quantity to cancel">
+      <button type="button" data-quantity-change="-1" aria-label="Decrease quantity">−</button>
+      <span><strong id="cancelItemQuantity">1</strong><span class="tr-quantity-divider">/</span><span id="cancelItemMaxQuantity">1</span></span>
+      <button type="button" data-quantity-change="1" aria-label="Increase quantity">+</button>
+    </div>
+
+    <div class="tr-cancel-reasons">
+      <label class="tr-cancel-reason-label" for="cancelItemReason">Reason for cancellation</label>
+      <div class="tr-reason-options">
+        <button type="button" class="tr-reason-option">Changed my mind</button>
+        <button type="button" class="tr-reason-option">Ordered by mistake</button>
+      </div>
+      <input class="tr-cancel-reason-input" id="cancelItemReason" type="text" maxlength="160"
+             placeholder="Or enter your reason..." autocomplete="off">
+    </div>
+
+    <p class="tr-cancel-ui-notice" id="cancelItemNotice" role="status" hidden>
+      Cancellation is not connected to the backend yet.
+    </p>
+
+    <footer class="tr-item-modal-actions">
+      <button type="button" class="tr-modal-keep" data-close-cancel-modal>Keep item</button>
+      <button type="button" class="tr-modal-confirm" id="confirmItemCancellation">Confirm</button>
+    </footer>
+  </section>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">OG_CARS</div>
+      <p class="footer-desc">
+        Engineering precision instruments for the world's most demanding RC pilots and racers.
+      </p>
+    </div>
+    <div class="footer-links">
+      <a class="footer-link" href="#">Privacy Policy</a>
+      <a class="footer-link" href="#">Terms of Service</a>
+      <a class="footer-link" href="#">Shipping Info</a>
+      <a class="footer-link" href="#">Track Order</a>
+    </div>
+    <div class="footer-social">
+      <div class="social-btn" aria-label="Share">
+        <span class="material-symbols-outlined">share</span>
+      </div>
+      <div class="social-btn" aria-label="Contact">
+        <span class="material-symbols-outlined">alternate_email</span>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 OG_CARS PRECISION RC. ALL RIGHTS RESERVED.</p>
+  </div>
+</footer>
+
+<script src="/js/user/toast.js"></script>
+<% if (flashSuccess && flashSuccess.length > 0) { %>
+    <script>
+        window.addEventListener("DOMContentLoaded", () => {
+            window.showToast(
+                <%- JSON.stringify(flashSuccess[0]) %>,
+                "success"
+            );
+        });
+    </script>
+<% } %>
+<script src="/js/user/cartCount.js"></script>
+<script src="/js/user/trackOrder.js"></script>
+<script src="/js/user/invoice.js"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/css/admin/product.css" />
+    <link rel="stylesheet" href="/css/admin/common-ui.css" />
+    <link rel="stylesheet" href="/css/admin/orderPage.css" />
+    <title>Orders</title>
+  </head>
+  <body>
+    <div class="shell orders-page">
+      <!-- ===== SIDEBAR ===== -->
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <h1>OG_CARS Admin</h1>
+          <p>CONTROL PANEL</p>
+        </div>
+
+        <nav class="nav">
+          <a href="/admin/home" class="nav-link" data-view="dashboard"
+            ><span class="nav-icon"></span> Dashboard</a
+          >
+          <a href="/admin/product" class="nav-link" data-view="products"
+            ><span class="nav-icon"></span> Products</a
+          >
+          <a href="/admin/category" class="nav-link" data-view="categories"
+            ><span class="nav-icon"></span> Categories</a
+          >
+          <a href="/admin/orders" class="nav-link active" data-view="orders"
+            ><span class="nav-icon"></span> Orders</a
+          >
+          <a href="/admin/returns" class="nav-link" data-view="returns"
+            ><span class="nav-icon"></span> Returns</a
+          >
+          <a href="/admin/user" class="nav-link" data-view="users"
+            ><span class="nav-icon"></span> Users</a
+          >
+          <a href="/admin/offer" class="nav-link" data-view="offer"
+            ><span class="nav-icon"></span> Offer</a
+          >
+          <a href="/admin/coupon" class="nav-link" data-view="coupons"
+            ><span class="nav-icon"></span> Coupons</a
+          >
+          <a href="/admin/profile" class="nav-link" data-view="profile"
+            ><span class="nav-icon"></span> Profile</a
+          >
+        </nav>
+
+        <div class="nav-bottom">
+          <a href="/admin/settings" class="nav-link"
+            ><span class="nav-icon">⚙️</span> Settings</a
+          >
+          <a href="/admin/logout" class="nav-link nav-link-danger"
+            ><span class="nav-icon">🚪</span> Logout</a
+          >
+        </div>
+      </aside>
+
+      <!-- ===== MAIN ===== -->
+      <div class="main">
+        <header class="topbar">
+          <button class="menu-btn" id="menuBtn">☰</button>
+          <h2>Orders</h2>
+        </header>
+
+        <main class="content">
+          <section class="orders-heading">
+            <div>
+              <span class="orders-eyebrow">SALES / MANAGEMENT</span>
+              <h1>Order management</h1>
+              <p>Review orders, monitor revenue, and keep fulfillment moving.</p>
+            </div>
+            <span class="orders-live-indicator"><span></span> Live order data</span>
+          </section>
+
+          <!-- ===== SUMMARY CARDS ===== -->
+          <section class="order-summary" aria-label="Order summary">
+            <article class="order-stat order-stat-total">
+              <div class="order-stat-top">
+                <span class="order-stat-icon">🛒</span>
+              </div>
+              <span class="order-stat-label">Total Orders</span>
+              <strong class="order-stat-value" id="totalOrdersValue">—</strong>
+            </article>
+
+            <article class="order-stat order-stat-pending">
+              <div class="order-stat-top">
+                <span class="order-stat-icon">⏳</span>
+                <span class="order-stat-tag order-stat-tag-urgent">Urgent</span>
+              </div>
+              <span class="order-stat-label">Pending</span>
+              <strong class="order-stat-value" id="pendingOrdersValue">—</strong>
+            </article>
+
+            <article class="order-stat order-stat-revenue">
+              <div class="order-stat-top">
+                <span class="order-stat-icon">💰</span>
+              </div>
+              <span class="order-stat-label">Total Revenue</span>
+              <strong class="order-stat-value" id="totalRevenueValue">—</strong>
+            </article>
+
+            <article class="order-stat order-stat-returns">
+              <div class="order-stat-top">
+                <span class="order-stat-icon">📦</span>
+              </div>
+              <span class="order-stat-label">Cancelled</span>
+              <strong class="order-stat-value" id="returnCountValue">—</strong>
+            </article>
+          </section>
+
+          <!-- ===== ORDERS PANEL ===== -->
+          <div class="panel">
+            <div class="order-toolbar">
+              <div class="order-toolbar-title">
+                <h2>All orders</h2>
+                <p>Manage order status and review customer purchases.</p>
+              </div>
+              <div class="order-tabs" role="tablist">
+                <button
+                  type="button"
+                  class="order-tab active"
+                  role="tab"
+                  aria-selected="true"
+                  data-filter="all"
+                >
+                  All Orders
+                </button>
+                <button
+                  type="button"
+                  class="order-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-filter="pending"
+                >
+                  Pending
+                </button>
+                <button
+                  type="button"
+                  class="order-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-filter="processing"
+                >
+                  Processing
+                </button>
+                <button
+                  type="button"
+                  class="order-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-filter="shipped"
+                >
+                  Shipped
+                </button>
+                <button
+                  type="button"
+                  class="order-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-filter="delivered"
+                >
+                  Delivered
+                </button>
+                <button
+                  type="button"
+                  class="order-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-filter="cancelled"
+                >
+                  Cancelled
+                </button>
+              </div>
+
+              <div class="order-search">
+                <span class="order-search-icon">🔍</span>
+                <input
+                  type="text"
+                  id="orderSearchInput"
+                  placeholder="Search this page..."
+                  autocomplete="off"
+                  aria-label="Search orders on this page"
+                />
+              </div>
+            </div>
+
+            <div class="order-table-wrap">
+              <table class="order-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Date &amp; Time</th>
+                    <th>Customer</th>
+                    <th>Product Summary</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody id="orderTableBody" aria-live="polite">
+                  <tr class="order-loading">
+                    <td colspan="7">Loading orders…</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="empty-row" id="orderEmptyState" style="display: none" role="status">
+                No orders found.
+              </div>
+            </div>
+
+            <div class="pagination-bar">
+              <span class="pagination-info" id="orderPaginationInfo">Loading orders…</span>
+              <div class="pagination-controls" id="orderPaginationControls" aria-label="Order pages">
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div class="toast" id="toast"></div>
+    <div class="confirm-overlay" id="statusConfirmModal" aria-hidden="true">
+    <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="confirm-icon">!</div>
+
+    <h2 id="confirmTitle">Confirm Order Status</h2>
+
+    <p id="confirmMessage">
+        Are you sure you want to update this order status?
+    </p>
+
+    <div class="confirm-actions">
+        <button type="button" id="cancelStatusBtn" class="confirm-btn cancel-btn">
+            Cancel
+        </button>
+
+        <button type="button" id="confirmStatusBtn" class="confirm-btn confirm-btn-primary">
+            Confirm
+        </button>
+    </div>
+</div>
+
+
+</div>
+
+
+    <script src="/js/admin/orderPage.js"></script>
+  </body>
+</html>

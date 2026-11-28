@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order #<%= order.orderId %> — OG_CARS Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/admin/product.css">
+  <link rel="stylesheet" href="/css/admin/singleOrd.css">
+  <link rel="stylesheet" href="/css/admin/common-ui.css">
+</head>
+<body>
+<div class="shell single-order-page">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>OG_CARS Admin</h1>
+      <p>CONTROL PANEL</p>
+    </div>
+    <nav class="nav">
+      <a href="/admin/home" class="nav-link" data-view="dashboard"><span class="nav-icon"></span> Dashboard</a>
+      <a href="/admin/product" class="nav-link" data-view="products"><span class="nav-icon"></span> Products</a>
+      <a href="/admin/category" class="nav-link" data-view="categories"><span class="nav-icon"></span> Categories</a>
+      <a href="/admin/orders" class="nav-link active" data-view="orders"><span class="nav-icon"></span> Orders</a>
+      <a href="/admin/returns" class="nav-link" data-view="returns"><span class="nav-icon"></span> Returns</a>
+      <a href="/admin/user" class="nav-link" data-view="users"><span class="nav-icon"></span> Users</a>
+      <a href="/admin/offer" class="nav-link" data-view="offer"><span class="nav-icon"></span> Offer</a>
+      <a href="/admin/coupon" class="nav-link" data-view="coupons"><span class="nav-icon"></span> Coupons</a>
+      <a href="/admin/profile" class="nav-link" data-view="profile"><span class="nav-icon"></span> Profile</a>
+    </nav>
+    <div class="nav-bottom">
+      <a href="/admin/settings" class="nav-link"><span class="nav-icon">⚙️</span> Settings</a>
+      <a href="/admin/logout" class="nav-link nav-link-danger"><span class="nav-icon">🚪</span> Logout</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
+        <div class="crumbs"><a href="/admin/orders">Orders</a> <span class="sep">/</span> <b>Order #<%= order.orderId %></b></div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-ghost" id="printOrderBtn" title="Print order summary">🖨️ <span>Print</span></button>
+        <a class="back-to-orders" href="/admin/orders">← <span>Back to orders</span></a>
+      </div>
+    </header>
+
+    <%
+      const createdDate = new Date(order.createdAt);
+      const formattedDate = createdDate.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+      const formattedTime = createdDate.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      const statusRaw = (order.orderStatus || "Pending").toString();
+      const statusKey = statusRaw.toLowerCase().replace(/\s+/g, "-");
+      const customerName = (order.shippingAddress && order.shippingAddress.name) ? order.shippingAddress.name : "Customer";
+      const initials = customerName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(w => w[0].toUpperCase())
+        .join("") || "CU";
+      const isPaid = order.paymentMethod === "razorpay" || order.paymentMethod === "wallet";
+      const totalItemsCount = order.items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+    %>
+
+    <main class="content">
+      <!-- ORDER HEADER -->
+      <section class="order-head">
+        <div class="order-head-left">
+          <span class="order-eyebrow">ORDER OVERVIEW</span>
+          <div class="order-title-row">
+            <h2>Order <span class="mono-id">#<%= order.orderId %></span></h2>
+            <button type="button" class="copy-id-btn" data-copy="<%= order.orderId %>" title="Copy Order ID">Copy ID</button>
+            <span class="status-badge status-<%= statusKey %>"><%= statusRaw %></span>
+          </div>
+          <p class="order-submeta">
+            <span>Placed on <strong><%= formattedDate %></strong> at <%= formattedTime %></span>
+            <span class="dot">•</span>
+            <span><strong><%= totalItemsCount %></strong> <%= totalItemsCount === 1 ? "item" : "items" %></span>
+            <span class="dot">•</span>
+            <span>Payment: <strong><%= (order.paymentMethod || "N/A").toUpperCase() %></strong></span>
+          </p>
+        </div>
+
+        <div class="order-total-chip">
+          <span class="chip-label">Order Total</span>
+          <strong class="chip-value">₹<%= Number(order.totalAmount).toLocaleString("en-IN") %></strong>
+        </div>
+      </section>
+
+      <!-- MAIN 2-COLUMN LAYOUT -->
+      <div class="order-layout">
+        <!-- LEFT COLUMN: ITEMS + TIMELINE -->
+        <div class="order-primary">
+          <!-- ORDER ITEMS -->
+          <section class="card items-card">
+            <div class="card-head">
+              <div>
+                <h3>Order Items</h3>
+                <p><%= order.items.length %> <%= order.items.length === 1 ? "product" : "products" %> in this order</p>
+              </div>
+              <span class="head-pill"><%= totalItemsCount %> pcs</span>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th class="r">Unit Price</th>
+                    <th class="c">Qty</th>
+                    <th class="r">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% order.items.forEach((item, index) => { %>
+                  <tr>
+                    <td class="mono muted" data-label="#"><%= String(index + 1).padStart(2, "0") %></td>
+                    <td data-label="Product">
+                      <div class="prod">
+                        <img class="thumb" src="<%= item.image %>" alt="<%= item.productName %>">
+                        <div class="prod-info">
+                          <div class="prod-name"><%= item.productName %></div>
+                          <% if (item.color) { %>
+                            <span class="prod-meta">Color: <%= item.color %></span>
+                          <% } %>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="r mono" data-label="Unit Price">₹<%= Number(item.price).toLocaleString("en-IN") %></td>
+                    <td class="c" data-label="Qty"><span class="qty-pill"><%= item.quantity %></span></td>
+                    <td class="r mono strong-cell" data-label="Total">₹<%= (Number(item.price) * Number(item.quantity)).toLocaleString("en-IN") %></td>
+                  </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="order-summary-footer">
+              <div class="summary-line">
+                <span>Subtotal (<%= totalItemsCount %> items)</span>
+                <span class="mono">₹<%= Number(order.totalAmount).toLocaleString("en-IN") %></span>
+              </div>
+              <div class="summary-line">
+                <span>Shipping</span>
+                <span class="free-tag">Free</span>
+              </div>
+              <div class="summary-divider"></div>
+              <div class="summary-grand">
+                <div>
+                  <span class="lbl">Total Amount</span>
+                  <span class="tax">Incl. of all taxes</span>
+                </div>
+                <span class="amt">₹<%= Number(order.totalAmount).toLocaleString("en-IN") %></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ORDER TIMELINE -->
+          <section class="card timeline-card">
+            <div class="card-head">
+              <div>
+                <h3>Order Timeline</h3>
+                <p>Fulfillment and payment milestones</p>
+              </div>
+              <span class="icon">🕒</span>
+            </div>
+            <ul class="timeline">
+              <li class="tl-item done">
+                <div class="tl-dot">✓</div>
+                <div class="tl-body">
+                  <div class="tl-title">Order Created</div>
+                  <div class="tl-sub">System Log: New order placed</div>
+                </div>
+                <div class="tl-time"><%= formattedDate %><small><%= formattedTime %></small></div>
+              </li>
+              <li class="tl-item <%= isPaid ? 'done' : 'pending' %>">
+                <div class="tl-dot"><%= isPaid ? '✓' : '•' %></div>
+                <div class="tl-body">
+                  <div class="tl-title"><%= isPaid ? 'Payment Completed' : 'Payment Pending' %></div>
+                  <div class="tl-sub"><%= (order.paymentMethod || 'COD').toUpperCase() %></div>
+                </div>
+                <div class="tl-time"><%= isPaid ? formattedDate : 'Awaiting' %></div>
+              </li>
+              <li class="tl-item <%= ['shipped', 'delivered'].includes(statusKey) ? 'done' : '' %>">
+                <div class="tl-dot"><%= ['shipped', 'delivered'].includes(statusKey) ? '✓' : '•' %></div>
+                <div class="tl-body">
+                  <div class="tl-title">Shipped</div>
+                  <div class="tl-sub">Velocity Logistics</div>
+                </div>
+                <div class="tl-time"><%= ['shipped', 'delivered'].includes(statusKey) ? 'Dispatched' : '—' %></div>
+              </li>
+              <li class="tl-item <%= statusKey === 'delivered' ? 'done' : '' %>">
+                <div class="tl-dot"><%= statusKey === 'delivered' ? '✓' : '•' %></div>
+                <div class="tl-body">
+                  <div class="tl-title">Delivered</div>
+                  <div class="tl-sub">Recipient Signed</div>
+                </div>
+                <div class="tl-time"><%= statusKey === 'delivered' ? 'Completed' : '—' %></div>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- RIGHT COLUMN: CUSTOMER, PAYMENT, SHIPPING -->
+        <aside class="order-sidebar">
+          <!-- CUSTOMER -->
+          <section class="card side-card">
+            <div class="card-head compact">
+              <h3>Customer</h3>
+              <span class="icon">👤</span>
+            </div>
+            <div class="side-body">
+              <div class="cust-profile">
+                <div class="avatar"><%= initials %></div>
+                <div>
+                  <div class="cust-name"><%= customerName %></div>
+                  <div class="cust-role">Verified Buyer</div>
+                </div>
+              </div>
+              <div class="info-list">
+                <div class="info-row">
+                  <span class="info-ic">✉</span>
+                  <div class="info-content">
+                    <span class="info-label">Email</span>
+                    <span class="info-val"><%= customerEmail %></span>
+                  </div>
+                </div>
+                <div class="info-row">
+                  <span class="info-ic">✆</span>
+                  <div class="info-content">
+                    <span class="info-label">Phone</span>
+                    <span class="info-val mono">+91 <%= order.shippingAddress.phone %></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAYMENT -->
+          <section class="card side-card">
+            <div class="card-head compact">
+              <h3>Payment Details</h3>
+              <span class="icon">💳</span>
+            </div>
+            <div class="side-body">
+              <div class="kv-list">
+                <div class="kv">
+                  <span>Payment ID</span>
+                  <span class="v mono">#<%= order.orderId %></span>
+                </div>
+                <div class="kv">
+                  <span>Method</span>
+                  <span class="strong"><%= (order.paymentMethod || "N/A").toUpperCase() %></span>
+                </div>
+                <div class="kv">
+                  <span>Status</span>
+                  <span class="pay-pill <%= isPaid ? 'paid' : 'pending' %>"><%= isPaid ? "PAID" : "PENDING" %></span>
+                </div>
+                <div class="kv">
+                  <span>Amount</span>
+                  <span class="amt">₹<%= Number(order.totalAmount).toLocaleString("en-IN") %></span>
+                </div>
+                <div class="kv">
+                  <span>Date Paid</span>
+                  <span class="v"><%= isPaid ? formattedDate : "—" %></span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SHIPPING -->
+          <section class="card side-card">
+            <div class="card-head compact">
+              <h3>Shipping Address</h3>
+              <span class="icon">📍</span>
+            </div>
+            <div class="side-body">
+              <div class="addr">
+                <strong><%= customerName %></strong>
+                <p>
+                  <%= order.shippingAddress.address || order.shippingAddress.street || "manjeri, elankur" %><br>
+                  <%= order.shippingAddress.city || "Kozhikode" %>, <%= order.shippingAddress.state || "Kerala" %><br>
+                  <span class="mono"><%= order.shippingAddress.pincode || "672122" %></span>, India
+                </p>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/admin/singleOrd.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d14">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/user/home.css">
+  <link rel="stylesheet" href="/css/user/common-ui.css">
+  <link rel="stylesheet" href="/css/user/paymentFailed.css">
+  <title>Payment failed | OG_CARS</title>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="/home">OG_CARS</a>
+      <div class="nav-links">
+        <a class="nav-link" href="/home">Shop</a>
+        <a class="nav-link" href="/category">Categories</a>
+      </div>
+      <div class="nav-actions">
+        <div class="icon-buttons">
+          <a class="icon-btn icon-btn-cart" href="/mainCart" aria-label="Cart">
+            <span class="material-symbols-outlined">shopping_cart</span>
+            <span class="cart-dot" id="nav-cart-dot"></span>
+          </a>
+          <a href="/profile" class="icon-btn" aria-label="Account">
+            <span class="material-symbols-outlined">person</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="payment-failed-page">
+    <section class="payment-failed-card" aria-labelledby="paymentFailedTitle">
+      <div class="payment-failed-icon" aria-hidden="true">
+        <span class="material-symbols-outlined">close</span>
+      </div>
+
+      <p class="payment-failed-eyebrow">PAYMENT NOT COMPLETED</p>
+      <h1 id="paymentFailedTitle">We couldn't process your payment</h1>
+      <p class="payment-failed-description">
+        Your payment through Razorpay was unsuccessful. You can return to checkout and try placing your order again.
+      </p>
+
+      <% if (typeof orderId !== "undefined" && orderId) { %>
+        <div class="payment-failed-order">
+          <span>Order reference</span>
+          <strong><%= orderId %></strong>
+        </div>
+      <% } %>
+      <% if (typeof totalAmount !== "undefined" && totalAmount != null) { %>
+        <div class="payment-failed-order">
+          <span>Order total</span>
+          <strong>₹<%= Number(totalAmount).toLocaleString("en-IN") %></strong>
+        </div>
+      <% } %>
+
+      <div class="payment-failed-notice" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        <p>If money was deducted, please check your bank or payment app. A failed payment may take some time to be reversed.</p>
+      </div>
+
+      <div class="payment-failed-actions">
+        <a class="payment-failed-retry" id="retryPaymentButton" href="/user/checkout">
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+          <span>Retry payment</span>
+        </a>
+        <a class="payment-failed-secondary" href="/user/order">View my orders</a>
+      </div>
+
+      <p class="payment-failed-help">
+        Still having trouble?
+        <a href="/contact">Contact support</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/js/user/cartCount.js"></script>
+  <script src="/js/user/paymentFailed.js"></script>
+</body>
+</html>

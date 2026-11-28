@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/user/home.css">
+    <link rel="stylesheet" href="/css/user/category.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <!-- Shared layout/motion from the success page, then canceled-state overrides -->
+    <link rel="stylesheet" href="/css/user/orderSuccess.css">
+    <link rel="stylesheet" href="/css/user/orderCancel.css">
+
+    <title>OG_CARS - Order Canceled</title>
+    <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<!-- Top Navigation Bar -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="brand" href="/home">OG_CARS</a>
+    <div class="nav-links">
+      <a class="nav-link" href="/home">Shop</a>
+      <a class="nav-link" href="/category">Categories</a>
+      <a class="nav-link" href="#">About</a>
+      <a class="nav-link" href="#">Faq</a>
+    </div>
+    <div class="nav-actions">
+      <div class="icon-buttons">
+        <button class="icon-btn" aria-label="Search" type="button">
+          <span class="material-symbols-outlined">search</span>
+        </button>
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
+          <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
+        </a>
+        <a class="icon-btn icon-btn-cart" href="/mainCart" aria-label="Cart">
+          <span class="material-symbols-outlined">shopping_cart</span>
+          <span class="cart-dot" id="nav-cart-dot"></span>
+        </a>
+        <a href="/profile" class="icon-btn" aria-label="Account" id="profile-button">
+          <span class="material-symbols-outlined">person</span>
+        </a>
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content">
+
+  <section class="os-wrap">
+    <div class="os-card glass-card os-canceled" id="os-card" role="status" aria-live="polite"
+         data-order-id="<%= orderId || '' %>"
+         data-total-amount="<%= totalAmount ?? '' %>"
+         data-payment-method="<%= paymentMethod || '' %>">
+
+      <!-- Animated cross -->
+      <div class="os-check" aria-hidden="true">
+        <svg viewBox="0 0 52 52" width="84" height="84">
+          <circle class="os-check-ring" cx="26" cy="26" r="24" fill="none" />
+          <path class="os-check-tick" fill="none" d="M18 18 L34 34" />
+          <path class="os-check-tick os-cross-2" fill="none" d="M34 18 L18 34" />
+        </svg>
+      </div>
+
+      <h1 class="os-title" data-reveal>Order <span class="accent">canceled</span></h1>
+      <p class="os-sub" id="os-sub" data-reveal>Your order has been canceled.</p>
+
+      <!-- Order facts -->
+      <dl class="os-facts" data-reveal>
+        <div class="os-fact">
+          <dt>Order ID</dt>
+          <dd class="os-mono os-id-row">
+            <span id="os-order-id"><%= orderId ? `#${orderId.slice(-8).toUpperCase()}` : "#—" %></span>
+            <button type="button" class="os-copy" id="os-copy-btn" data-copy="" aria-label="Copy order ID" hidden>
+              <span class="material-symbols-outlined">content_copy</span>
+            </button>
+          </dd>
+        </div>
+        <div class="os-fact">
+          <dt>Order total</dt>
+          <dd id="os-total"><%= totalAmount !== "" ? `₹${Number(totalAmount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—" %></dd>
+        </div>
+        <div class="os-fact">
+          <dt>Payment</dt>
+          <dd id="os-payment"><%= paymentMethod || "—" %></dd>
+        </div>
+        <div class="os-fact">
+          <dt>Refund</dt>
+          <dd id="os-refund" data-value="0">—</dd>
+        </div>
+        <div class="os-fact">
+          <dt>Canceled on</dt>
+          <dd id="os-date">—</dd>
+        </div>
+      </dl>
+
+      <!-- Reason (shown only if available) -->
+      <div class="os-address" id="os-reason" data-reveal hidden>
+        <span class="material-symbols-outlined">chat_bubble</span>
+        <p id="os-reason-text"></p>
+      </div>
+
+      <div class="os-address" id="os-address" data-reveal hidden>
+        <span class="material-symbols-outlined">location_on</span>
+        <p id="os-address-text"></p>
+      </div>
+
+      <!-- Refund tracker -->
+      <ol class="os-track" id="os-track" data-reveal aria-label="Cancellation progress">
+        <li class="os-step done"><span class="os-dot"><span class="material-symbols-outlined">check</span></span><span class="os-step-label">Placed</span></li>
+        <li class="os-step done is-cancel"><span class="os-dot"><span class="material-symbols-outlined">close</span></span><span class="os-step-label">Canceled</span></li>
+        <li class="os-step" id="os-refund-step"><span class="os-dot"><span class="material-symbols-outlined" id="os-refund-icon">currency_rupee</span></span><span class="os-step-label" id="os-refund-label">Refund</span></li>
+      </ol>
+
+      <!-- Actions -->
+      <div class="os-actions" data-reveal>
+        <a class="os-btn os-btn-ghost" href="/home">
+          <span class="material-symbols-outlined">arrow_back</span>
+          <span>Continue shopping</span>
+        </a>
+        <a class="os-btn os-btn-primary" href="/orders">
+          <span>Go to orders</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      </div>
+
+      <p class="os-note" data-reveal>Need help? Contact support with your order ID.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">OG_CARS</div>
+      <p class="footer-desc">
+        Engineering precision instruments for the world's most demanding RC pilots and racers.
+      </p>
+    </div>
+    <div class="footer-links">
+      <a class="footer-link" href="#">Privacy Policy</a>
+      <a class="footer-link" href="#">Terms of Service</a>
+      <a class="footer-link" href="#">Shipping Info</a>
+      <a class="footer-link" href="#">Track Order</a>
+    </div>
+    <div class="footer-social">
+      <div class="social-btn" aria-label="Share">
+        <span class="material-symbols-outlined">share</span>
+      </div>
+      <div class="social-btn" aria-label="Contact">
+        <span class="material-symbols-outlined">alternate_email</span>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 OG_CARS PRECISION RC. ALL RIGHTS RESERVED.</p>
+  </div>
+</footer>
+
+<script src="/js/user/toast.js"></script>
+<script src="/js/user/cartCount.js"></script>
+<script src="/js/user/orderCancel.js"></script>
+</body>
+</html>

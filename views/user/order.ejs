@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/user/home.css">
+    <link rel="stylesheet" href="/css/user/category.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/order.css">
+
+    <title>OG_CARS - Order History</title>
+</head>
+<body>
+
+<!-- Top Navigation Bar (same as all pages) -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="brand" href="/home">OG_CARS</a>
+    <div class="nav-links">
+      <a class="nav-link" href="/home">Shop</a>
+      <a class="nav-link" href="/category">Categories</a>
+      <a class="nav-link" href="#">About</a>
+      <a class="nav-link" href="#">Faq</a>
+    </div>
+    <div class="nav-actions">
+      <div class="icon-buttons">
+        <button class="icon-btn" aria-label="Search" type="button">
+          <span class="material-symbols-outlined">search</span>
+        </button>
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
+          <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
+        </a>
+        <a class="icon-btn icon-btn-cart" href="/mainCart" aria-label="Cart">
+          <span class="material-symbols-outlined">shopping_cart</span>
+          <span class="cart-dot" id="nav-cart-dot"></span>
+        </a>
+        <a href="/profile" class="icon-btn" aria-label="Account" id="profile-button">
+          <span class="material-symbols-outlined">person</span>
+        </a>
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content">
+  <div class="ord-layout">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="ord-sidebar">
+      <nav class="ord-side-nav" aria-label="Account navigation">
+        <a class="ord-side-link" href="/profile">
+          <span class="material-symbols-outlined">person</span>
+          <span>PROFILE</span>
+        </a>
+        <a class="ord-side-link active" href="/orders">
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>ORDERS</span>
+        </a>
+        <a class="ord-side-link" href="/wallet">
+          <span class="material-symbols-outlined">account_balance_wallet</span>
+          <span>WALLET</span>
+        </a>
+        <a class="ord-side-link" href="/wishlist">
+          <span class="material-symbols-outlined">favorite</span>
+          <span>WISH LIST</span>
+        </a>
+        <a class="ord-side-link" href="/refer-earn">
+          <span class="material-symbols-outlined">card_giftcard</span>
+          <span>REFER & EARN</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- ============ CONTENT ============ -->
+    <section class="ord-content">
+
+      <header class="ord-header">
+        <p class="ord-eyebrow"><span class="ord-eyebrow-line"></span>OPERATIONAL DATA</p>
+        <div class="ord-title-row">
+          <h1 class="ord-title">ORDER HISTORY</h1>
+          <div class="ord-search">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" id="ord-search-input" placeholder="Search by order ID or product" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Filter chips -->
+        <!-- <div class="ord-filters" id="ord-filters">
+          <button type="button" class="ord-chip active" data-filter="all">ALL</button>
+          <button type="button" class="ord-chip" data-filter="preparing">PREPARING</button>
+          <button type="button" class="ord-chip" data-filter="transit">IN TRANSIT</button>
+          <button type="button" class="ord-chip" data-filter="delivered">DELIVERED</button>
+          <button type="button" class="ord-chip" data-filter="returned">RETURNED / CANCELLED</button>
+        </div> -->
+      </header>
+
+      <%
+        // Map backend status -> UI status key + label
+        const statusMap = {
+          pending:    { key: 'preparing', label: 'PREPARING' },
+          processing: { key: 'preparing', label: 'PREPARING' },
+          confirmed:  { key: 'preparing', label: 'PREPARING' },
+          shipped:    { key: 'transit',   label: 'IN TRANSIT' },
+          'out for delivery': { key: 'transit', label: 'IN TRANSIT' },
+          delivered:  { key: 'delivered', label: 'DELIVERED' },
+          returned:   { key: 'returned',  label: 'RETURNED' },
+          cancelled:  { key: 'returned',  label: 'CANCELLED' }
+        };
+        const fmt = (n) => Number(n || 0).toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      %>
+
+      <!-- Orders List -->
+      <div class="ord-list" id="ord-list">
+        <% if (typeof orders !== 'undefined' && orders && orders.length > 0) { %>
+          <% orders.forEach((order) => {
+               const hasReturnRequest = order.returnRequest && order.returnRequest.status && order.returnRequest.status !== 'NONE';
+               const st = hasReturnRequest
+                 ? { key: 'returned', label: order.returnRequest.status.replace(/_/g, ' ') }
+                 : (statusMap[String(order.orderStatus || '').toLowerCase()] || { key: 'preparing', label: String(order.status || 'PENDING').toUpperCase() });
+               const first = (order.items && order.items[0]) || {};
+               const extra = order.items && order.items.length > 1 ? order.items.length - 1 : 0;
+               const name = first.productName || order.productName || 'RC Product';
+               const img = first.image || (first.images && first.images[0]) || '';
+               const sub = first.description || '';
+               const shortId = order.orderId || String(order._id).slice(-8).toUpperCase();
+          %>
+            <article class="ord-card glass-card <%= st.key === 'returned' ? 'is-muted' : '' %>"
+                     data-status="<%= st.key %>"
+                     data-search="<%= (shortId + ' ' + name).toLowerCase() %>">
+
+              <div class="ord-thumb">
+                <% if (img) { %>
+                  <img src="<%= img %>" alt="<%= name %>" loading="lazy"
+                       onerror="this.parentElement.classList.add('no-img'); this.remove();">
+                <% } else { %>
+                  <span class="material-symbols-outlined ord-thumb-ph">image</span>
+                <% } %>
+                <% if (extra > 0) { %><span class="ord-more-badge">+<%= extra %> MORE</span><% } %>
+              </div>
+
+              <div class="ord-info">
+                <p class="ord-id">ORDER #<%= shortId %></p>
+                <h2 class="ord-name"><%= name %></h2>
+                <% if (sub) { %><p class="ord-sub"><%= sub %></p><% } %>
+                <p class="ord-date"><%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %></p>
+              </div>
+
+              <div class="ord-status">
+                <span class="ord-label">STATUS PROFILE</span>
+                <span class="ord-pill ord-pill-<%= st.key %>">
+                  <span class="ord-dot"></span><%= st.label %>
+                </span>
+              </div>
+
+              <div class="ord-value">
+                <span class="ord-label">CONTRACT VALUE</span>
+                <strong class="ord-amount">Rs. <%= fmt(order.totalAmount ?? order.total) %></strong>
+              </div>
+
+              <a class="ord-action" href="/user/trackOrder/<%= shortId   %>" aria-label="View order details">
+                <span class="material-symbols-outlined">query_stats</span>
+                <span>VIEW DETAILS</span>
+              </a>
+            </article>
+          <% }) %>
+        <% } %>
+      </div>
+
+      <!-- Empty states -->
+      <div class="ord-empty glass-card" id="ord-empty" <%= (typeof orders !== 'undefined' && orders && orders.length > 0) ? 'hidden' : '' %>>
+        <span class="material-symbols-outlined ord-empty-icon">inventory_2</span>
+        <p class="ord-empty-title" id="ord-empty-title">No orders yet</p>
+        <p class="ord-empty-desc" id="ord-empty-desc">Once you place an order it will show up here.</p>
+        <a class="btn btn-primary co-btn-sm" href="/home">
+          <span class="btn-inner">
+            <span class="material-symbols-outlined">shopping_bag</span>
+            START SHOPPING
+          </span>
+        </a>
+      </div>
+
+    </section>
+  </div>
+</main>
+
+<!-- Footer (same as all pages) -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">OG_CARS</div>
+      <p class="footer-desc">
+        Engineering precision instruments for the world's most demanding RC pilots and racers.
+      </p>
+    </div>
+    <div class="footer-links">
+      <a class="footer-link" href="#">Privacy Policy</a>
+      <a class="footer-link" href="#">Terms of Service</a>
+      <a class="footer-link" href="#">Shipping Info</a>
+      <a class="footer-link" href="#">Track Order</a>
+    </div>
+    <div class="footer-social">
+      <div class="social-btn" aria-label="Share">
+        <span class="material-symbols-outlined">share</span>
+      </div>
+      <div class="social-btn" aria-label="Contact">
+        <span class="material-symbols-outlined">alternate_email</span>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 OG_CARS PRECISION RC. ALL RIGHTS RESERVED.</p>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script src="/js/user/toast.js"></script>
+<script src="/js/user/cartCount.js"></script>
+<script src="/js/user/order.js"></script>
+</body>
+</html>
