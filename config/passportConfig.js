@@ -1,6 +1,7 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy} from "passport-google-oauth20";
-import userModel from "../models/user.js";
+import {userModel} from "../models/user.js";
+import { generateReferralCode } from "../utils/genRefferCode.js";
 
 passport.use(
     new GoogleStrategy(
@@ -19,6 +20,7 @@ passport.use(
                     googleId : profile.id,
                     name : profile.displayName,
                     email : profile.emails[0].value,
+                    refferCode : generateReferralCode()
                 })
             }
             done(null, user)

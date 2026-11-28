@@ -31,13 +31,16 @@
         <a href="/admin/orders" class="nav-link" data-view="orders">
           <span class="nav-icon"></span> Orders
         </a>
+        <a href="/admin/returns" class="nav-link" data-view="returns">
+          <span class="nav-icon"></span> Returns
+        </a>
         <a href="/admin/user" class="nav-link" data-view="users">
           <span class="nav-icon"></span> Users
         </a>
         <a href="/admin/offer" class="nav-link" data-view="offer">
           <span class="nav-icon"></span> Offer
         </a>
-        <a href="/admin/coupons" class="nav-link" data-view="coupons">
+        <a href="/admin/coupon" class="nav-link" data-view="coupons">
           <span class="nav-icon"></span> Coupons
         </a>
         <a href="/admin/profile" class="nav-link" data-view="profile">
@@ -114,6 +117,14 @@
             </div>
 
             <% offers.forEach(offer => {  %>
+            <%
+              const offerStatus = offer.status === "inactive" ? "inactive" : "active";
+              const offerState = offer.endDate && new Date(offer.endDate) <= new Date()
+                ? "expired"
+                : offer.startDate && new Date(offer.startDate) > new Date()
+                  ? "scheduled"
+                  : offerStatus;
+            %>
             <div class="offer-list" id="offerList">
               <div class="offer-row" data-offer-id="<%= offer._id%>">
                 <div class="col-name">
@@ -122,17 +133,17 @@
                 </div>
 
                 <div class="col-apply">
-                  <span class="tag tag-product"><%= offer.applyTo%></span>
+                  <span class="tag tag-<%= offer.applyTo%>"><%= offer.applyTo%></span>
                   <!-- <span class="target-name">Traxxas Slash 4x4</span> -->
                 </div>
 
                 <div class="col-discount">
-                  <span class="discount-value"><%= offer.discountValue%>%</span>
-                  <span class="discount-type"><%= offer.discountType%></span>
+                  <span class="discount-value"><%= offer.discountType === "percentage" ? offer.discountValue + "%" : "₹" + offer.discountValue %></span>
+                  <span class="discount-type"><%= offer.discountType === "percentage" ? "Percentage" : "Fixed amount" %></span>
                 </div>
 
                 <div class="col-status">
-                  <span class="status-badge status-active" data-status-id="1"><%= offer.status%></span>
+                  <span class="status-badge status-<%= offerState %>" data-status-id="<%= offer._id %>"><%= offerState.charAt(0).toUpperCase() + offerState.slice(1) %></span>
                 </div>
 
                 <div class="col-expiry"><%= offer.endDate%></div>
@@ -145,15 +156,23 @@
                     data-name="<%= offer.name%>"
                     data-description="<%= offer.description%>"
                     data-apply-to="<%= offer.applyTo%>"
+                    data-product-id="<%= offer.productId || '' %>"
+                    data-category-id="<%= offer.categoryId || '' %>"
                     data-discount-type="<%= offer.discountType%>"
-                    data-discount-value="<%= offer.dicountValue%>"
+                    data-discount-value="<%= offer.discountValue%>"
                     data-start="<%= offer.startDate%>"
                     data-end="<%= offer.endDate%>"
                   >✏️</button>
 
                   <button class="icon-btn delete-btn" title="Delete" data-id="<%= offer._id%>" data-name="Summer Nitro Bash">🗑️</button>
 
-                  
+                  <% if (offerState !== "expired") { %>
+                    <% if (offerStatus === "active") { %>
+                      <button class="block-btn" title="Deactivate offer" aria-label="Deactivate offer" data-id="<%= offer._id %>"></button>
+                    <% } else { %>
+                      <button class="unblock-btn" title="Activate offer" aria-label="Activate offer" data-id="<%= offer._id %>"></button>
+                    <% } %>
+                  <% } %>
                 </div>
               </div>
             </div>
@@ -207,19 +226,14 @@
             <span class="field-error" id="applyToError"></span>
           </div>
 
-          <!-- <div class="form-group">
-            <label for="targetSelect" id="targetLabel">Product</label>
-            <select id="targetSelect" name="target">
-              <option value="">Select a product</option>
-              <option value="p1" data-group="product">Traxxas Slash 4x4</option>
-              <option value="p2" data-group="product">Tamiya TT-02 Kit</option>
-              <option value="p3" data-group="product">Arrma Kraton 6S</option>
-              <option value="c1" data-group="category" hidden>Off-Road Buggies</option>
-              <option value="c2" data-group="category" hidden>Monster Trucks</option>
-              <option value="c3" data-group="category" hidden>Drift Cars</option>
+          <div class="form-group offer-target-group" id="targetGroup" hidden>
+            <label for="targetSelect" id="targetLabel">Select Product</label>
+            <input type="search" id="targetSearch" placeholder="Search products by name" autocomplete="off">
+            <select id="targetSelect" disabled>
+              <option value="">Open the modal to load products</option>
             </select>
             <span class="field-error" id="targetError"></span>
-          </div> -->
+          </div>
         </div>
 
         <div class="form-row">
@@ -234,7 +248,7 @@
 
           <div class="form-group">
             <label for="discountValue" id="discountValueLabel">Discount (%)</label>
-            <input type="number" id="discountValue" name="discountValue" min="1" placeholder="e.g. 20">
+            <input type="number" id="discountValue" name="discountValue" min="0.01" max="100" step="0.01" placeholder="e.g. 20">
             <span class="field-error" id="discountValueError"></span>
           </div>
         </div>

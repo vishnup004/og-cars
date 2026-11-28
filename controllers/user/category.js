@@ -18,7 +18,7 @@ export const productListing = async (req, res) => {
 
         const category = await categoryModal.find({status : "active"});
         
-        let query = { status : "list" };
+        let query = { status : "list", };
 
         if(minPrice || maxPrice){
             query.price = { 
@@ -36,6 +36,7 @@ export const productListing = async (req, res) => {
                 $in : filterCategory
             }
         }
+
         
         let sortQuery = {createdAt : -1};
 
@@ -53,7 +54,9 @@ export const productListing = async (req, res) => {
         }
 
         const productsCount = await productModel.countDocuments(query);
+
         let totalPages = Math.ceil(productsCount / limit)
+
 
         let page = parseInt(req.query.page) || 1;
 
@@ -63,14 +66,17 @@ export const productListing = async (req, res) => {
         else if(page < 1) page = 1
  
         const skip = (page - 1) * limit; 
-        console.log("filter value :", filterCategory)
-        console.log("quer :", query)
         const products = await productModel
-        .find(query)
-        .sort(sortQuery)
-        .limit(limit)
-        .skip(skip);
-       
+        .aggregate([
+            {$lookup : {from : "categories", localField : "category", foreignField : "name", as : "categoryDetials"}},
+            {$unwind : "$categoryDetials"},
+            {$match : {"categoryDetials.status" : "active", ...query}},
+            {$sort : sortQuery},
+            {$skip : skip},
+            {$limit : limit}
+        ]);
+        
+
         const ajex = req.headers["x-requested-with"] === "XMLHttpRequest";
         if(ajex){
             return res.json({

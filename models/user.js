@@ -31,10 +31,20 @@ const userSchema = new mongoose.Schema(
         type : String,
         enaum : ["active" , "blocked"],
         default : "active",
+    },
+
+    refferCode : {
+        type : String,
+        unique : true,
+        required : true,
+    },
+
+    refferCount : {
+        type : Number,
+        default : 0
     }
 },{
     timestamps : true
 }
 );
-let userModel = mongoose.model("User", userSchema)
-export default userModel;
+export const userModel = mongoose.model("User", userSchema)

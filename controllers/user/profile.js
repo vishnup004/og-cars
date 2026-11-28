@@ -1,5 +1,5 @@
 import express from "express";
-import userModel from "../../models/user.js";
+import {userModel} from "../../models/user.js";
 import { generateOtp } from "../../utils/otpGeneratore.js";
 import { updateNewData, profileImageUploadService } from "../../services/user/profile.js";
 import { sendOtpEmail } from "../../services/user/userService.js";
@@ -113,8 +113,6 @@ export const verifyEmailOtp = async (req, res) => {
                 otpError : "Otp expired"
             })
         }
-
-        console.log('same otp!!!!');
 
         const result = await updateNewData(userId, {
             name : req.session.pendingProfile.name,

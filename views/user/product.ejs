@@ -66,13 +66,39 @@
     </section>
 
     <!-- Product Main -->
+    <%
+      const priceValue = Number(product.price);
+      const productPrice = Number.isFinite(priceValue) && priceValue >= 0
+        ? priceValue
+        : 0;
+      const offerAmountValue = product.offerAmount != null
+        ? Number(product.offerAmount)
+        : NaN;
+      const discountPriceValue = product.discountPrice != null
+        ? Number(product.discountPrice)
+        : NaN;
+      const hasOffer = product.offerStatus === "active"
+        && Number.isFinite(offerAmountValue)
+        && offerAmountValue >= 0
+        && Number.isFinite(discountPriceValue)
+        && discountPriceValue >= 0;
+      const offerAmount = hasOffer ? offerAmountValue : 0;
+      const discountPrice = hasOffer ? discountPriceValue : productPrice;
+      const discountPercentage = productPrice > 0
+        ? Math.round((offerAmount / productPrice) * 100)
+        : 0;
+    %>
     <section class="pdp-main-section">
       <div class="pdp-inner pdp-grid">
 
         <!-- Gallery -->
         <div class="pdp-gallery">
           <div class="pdp-main-media glass-card"  id="pdp-zoom-container">
-            <span class="product-badge pdp-badge">SALE</span>
+            <% if (hasOffer) { %>
+              <span class="product-badge pdp-badge">
+                <%= discountPercentage > 0 ? `${discountPercentage}% OFF` : "OFFER" %>
+              </span>
+            <% } %>
             <img class="pdp-main-img" id="pdp-main-img" src="<%= product.images[0] %>" alt="<%= product.productName %>">
           </div>
           <div class="pdp-thumb-row" id="pdp-thumb-row">
@@ -117,10 +143,25 @@
           <p class="pdp-description"><%= product.discription%></p>
 
           <div class="pdp-price-card glass-card">
+            <% if (hasOffer) { %>
+              <p class="pdp-offer-label">OFFER PRICE</p>
+            <% } %>
             <div class="pdp-price-row">
-              <span class="pdp-price">₹<%= product.price %></span>
-              <span class="old-price pdp-old-price">₹90,000</span>
+              <% if (hasOffer) { %>
+                <span class="pdp-price">₹<%= discountPrice.toLocaleString("en-IN") %></span>
+                <span class="old-price pdp-old-price">₹<%= productPrice.toLocaleString("en-IN") %></span>
+              <% } else { %>
+                <span class="pdp-price">₹<%= productPrice.toLocaleString("en-IN") %></span>
+              <% } %>
             </div>
+            <% if (hasOffer) { %>
+              <p class="pdp-savings">
+                You save ₹<%= offerAmount.toLocaleString("en-IN") %>
+                <% if (discountPercentage > 0) { %>
+                  · <%= discountPercentage %>% OFF
+                <% } %>
+              </p>
+            <% } %>
             <p class="pdp-tax-note">INCLUSIVE OF ALL TAXES</p>
           </div>
 
@@ -167,20 +208,29 @@
             </div>
           </div> -->
 
+          <%
+            const initialColor = clrs?.[0];
+            const initialScales = variants.filter(v => v.color === initialColor);
+            const initialScale = initialScales?.[0]?.scale;
+            const initialVariant = variants.find(v => v.color === initialColor && v.scale === initialScale);
+            const initialStock = initialVariant && initialVariant.stock != null ? Number(initialVariant.stock) : 0;
+            const isInitialOutOfStock = !initialVariant || initialStock <= 0;
+          %>
+
           <div class="pdp-purchase-row">
-            <div class="pdp-qty-box">
-              <button class="pdp-qty-btn" id="pdp-qty-minus" aria-label="Decrease quantity">-</button>
-              <input type="number" class="pdp-qty-input" id="pdp-qty-input" value="1" min="1" max="5" step="1" inputmode="numeric" aria-label="Quantity">
-              <button class="pdp-qty-btn" id="pdp-qty-plus" aria-label="Increase quantity">+</button>
+            <div class="pdp-qty-box <%= isInitialOutOfStock ? 'disabled' : '' %>" id="pdp-qty-box">
+              <button class="pdp-qty-btn" id="pdp-qty-minus" aria-label="Decrease quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>-</button>
+              <input type="number" class="pdp-qty-input" id="pdp-qty-input" value="1" min="1" max="5" step="1" inputmode="numeric" aria-label="Quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>
+              <button class="pdp-qty-btn" id="pdp-qty-plus" aria-label="Increase quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>+</button>
             </div>
-            <button class="btn btn-primary pdp-add-cart" id="pdp-add-cart" data-product-id="<%= product._id %>">
-              <span class="btn-inner">ADD TO CART</span>
+            <button class="btn btn-primary pdp-add-cart <%= isInitialOutOfStock ? 'out-of-stock stock-out' : '' %>" id="pdp-add-cart" data-product-id="<%= product._id %>" <%= isInitialOutOfStock ? 'disabled aria-disabled="true"' : '' %>>
+              <span class="btn-inner"><%= isInitialOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART' %></span>
             </button>
           </div>
 
-          <button class="btn btn-outline pdp-buy-now" id="pdp-buy-now" data-product-id="<%= product._id %>">
+          <!-- <button class="btn btn-outline pdp-buy-now" id="pdp-buy-now" data-product-id="<%= product._id %>">
             <span class="btn-inner">BUY IT NOW</span>
-          </button>
+          </button> -->
 
           <div class="pdp-trust-row">
             <div class="pdp-trust-item">
@@ -363,11 +413,17 @@
         <span class="cart-summary-value cart-total-value" id="cart-total">₹</span>
       </div>
   
-      <button class="btn btn-primary cart-checkout-btn" id="cart-checkout">
-        <span class="btn-inner">CHECKOUT</span>
-      </button>
+      <a href="/user/checkout" class="btn btn-primary cart-checkout-btn" id="cart-checkout">
+        <span class="btn-inner">
+          CHECKOUT
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </span>
+      </a>
       <a href="/mainCart" class="btn btn-outline cart-view-btn" id="cart-view">
-        <span class="btn-inner">VIEW CART</span>
+        <span class="btn-inner">
+          <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+          VIEW CART
+        </span>
       </a>
     </div>
   

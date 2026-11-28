@@ -282,6 +282,23 @@
     flex-wrap: wrap;
 }
 
+.pdp-offer-label {
+    margin: 0 0 6px;
+    color: var(--secondary);
+    font-family: var(--font-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.pdp-savings {
+    margin: 8px 0 0;
+    color: var(--secondary);
+    font-family: var(--font-label);
+    font-size: 12px;
+    font-weight: 700;
+}
+
 .pdp-price {
     font-family: var(--font-display);
     font-size: 32px;
@@ -511,6 +528,48 @@
 
 .pdp-add-cart.added {
     filter: brightness(1.08);
+}
+
+.pdp-add-cart:disabled,
+.pdp-add-cart.out-of-stock,
+.pdp-add-cart.stock-out {
+    background: #252830 !important;
+    color: #8b92a5 !important;
+    border: 1px solid #363a46 !important;
+    cursor: not-allowed !important;
+    opacity: 0.68;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+    pointer-events: auto;
+}
+
+.pdp-buy-now:disabled,
+.pdp-buy-now.out-of-stock,
+.pdp-buy-now.stock-out {
+    background: #252830 !important;
+    color: #8b92a5 !important;
+    border: 1px solid #363a46 !important;
+    cursor: not-allowed !important;
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.pdp-qty-box.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: #363a46;
+}
+
+.pdp-qty-box.disabled * {
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+
+.pdp-pill.out-of-stock {
+    opacity: 0.55;
+    text-decoration: line-through;
+    text-decoration-color: rgba(239, 68, 68, 0.7);
 }
 
 .pdp-buy-now {

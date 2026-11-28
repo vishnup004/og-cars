@@ -11,6 +11,7 @@
     <div class="modal">
       <h1>Reset Password</h1>
       <p class="subtitle">Choose a new password for your account.</p>
+      <p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
 
       <!--
         NOTE: :token needs to be replaced with the real reset token,
@@ -89,8 +90,6 @@
         </div>
 
         <button type="submit" class="update-btn" id="updateBtn">Update Password</button>
-
-        <p class="auth-status" id="authStatus"></p>
 
         <a href="/login" class="return-link" id="returnLink">&larr; Back to login</a>
       </form>

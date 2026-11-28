@@ -1,4 +1,4 @@
-import userModel from "../../models/user.js"
+import {userModel} from "../../models/user.js"
 import bcrypt from "bcrypt"
 export const changeOldPassword = async (cPass, userId) => {
     try {
@@ -15,7 +15,7 @@ export const changeOldPassword = async (cPass, userId) => {
 
 export const updateNewPasswordService =async (userId, hashPass) => {
     try {
-        const result = await userModel.findByIdAndUpdate(userId, hashPass)
+        const result = await userModel.findByIdAndUpdate({_id : userId} ,  {hashPass})
         return result;
     } catch (error) {
         

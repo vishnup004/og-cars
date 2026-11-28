@@ -1,5 +1,5 @@
 
-import userModel from "../../models/user.js";
+import {userModel} from "../../models/user.js";
 import { changeOldPassword, updateNewPasswordService } from "../../services/user/changePassword.js";
 import { sendOtpEmail } from "../../services/user/userService.js";
 import bcrypt from "bcrypt"

@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>forget</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
     <link rel="stylesheet" href="/css/user/forgetPass.css">
     <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
 </head>
 <body>
     <div class="modal">
@@ -47,8 +49,6 @@
 
         <button type="submit" class="recovery-btn" id="recoveryBtn">Send Recovery Code</button>
 
-        <p class="auth-status" id="authStatus"></p>
-
         <p class="resend-wrap" id="resendWrap">
           Didn't get the code?
           <button type="submit" name="resend" value="true" class="resend-link" id="resendBtn">Resend OTP</button>
@@ -60,6 +60,7 @@
       </form>
     </div>
 
+    <script src="/js/user/toast.js"></script>
     <script src="/js/user/forgetPass.js"></script>
 </body>
 </html>

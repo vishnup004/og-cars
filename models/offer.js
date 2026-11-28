@@ -21,11 +21,6 @@ const offerSchema = new mongoose.Schema(
       required: true
     },
 
-    // target: {
-    //   type: mongoose.Schema.Types.ObjectId,
-    //   required: true
-    // },
-
     discountType: {
       type: String,
       enum: ["percentage", "fixed"],
@@ -35,7 +30,19 @@ const offerSchema = new mongoose.Schema(
     discountValue: {
       type: Number,
       required: true,
-      min: 1
+      min: 0
+    },
+
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "product",
+      default: null
+    },
+
+    categoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "category",
+      default: null
     },
 
     startDate: {

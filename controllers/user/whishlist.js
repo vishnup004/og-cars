@@ -10,9 +10,7 @@ export const getWishlist = async (req, res) => {
 
     let message = null;
 
-    const unavailableProductIds = wishlist?.products
-        ?.filter(product => product.status === "unlist")
-        ?.map(product => product._id)
+    const unavailableProductIds = wishlist?.products?.filter(product => product.status === "unlist")?.map(product => product._id)
     const availablePro = wishlist?.products?.filter(product => product.status === "list");
 
     if(unavailableProductIds?.length > 0){
@@ -23,20 +21,13 @@ export const getWishlist = async (req, res) => {
         )
     }
 
-    let wishlistProducts = []
-
-    // for(let x of availablePro){
-    //    const alreadyInCart = cart?.items?.some(item => item.productId.toString() === x._id.toString());
-
-    //    if(!alreadyInCart){
-    //     wishlistProducts.push(x)
-    //    }
-    // }
-
     const totalAvailableProducts = availablePro?.length;
     
- 
-    return res.render("user/wishlist", {wishlist : {products : availablePro}, message, totalAvailableProducts});
+    return res.render("user/wishlist", {
+        wishlist : {products : availablePro}, 
+        message, 
+        totalAvailableProducts
+    });
 }
 
 export const getWishlistCount = async (req, res) => {
@@ -70,7 +61,6 @@ export const addWishlist = async (req, res) => {
             return res.json({success : false, message : "Failed to add product to wishlist"})
         }
 
-        console.log("product added to existsing wishlist");
         return res.json({success : true, message : "Product added to wishlist"})
     }
 
@@ -80,11 +70,9 @@ export const addWishlist = async (req, res) => {
     })
 
     if(!isNew){
-        console.log("Failed to create new wishlist");
         return res.json({success : false, message : "Failed to add product to wishlist"})
     }
 
-    console.log("product added to new wishlist");
     return res.json({success : true, message : "Product added to wishlist"})
 };
 

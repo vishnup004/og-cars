@@ -135,7 +135,7 @@ function initSearchField() {
               Price
           </span>
           <span class="row-products-count">
-              ₹${escapeHtml(String(prod.price ?? ""))}
+              ₹${escapeHtml(Number(prod.price || 0).toLocaleString("en-IN"))}
           </span>
       </div>
 

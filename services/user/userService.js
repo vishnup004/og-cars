@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import userModel from "../../models/user.js";
+import {userModel} from "../../models/user.js";
 import transporter from "../../config/mail.js"
 import { generateOtp } from "../../utils/otpGeneratore.js";
 //import Mail from "nodemailer/lib/mailer/index.js";
@@ -19,13 +19,14 @@ export const validatingUser = async (userData) => {
     return {success : true}
 };
 
-export const savingUserOnDB = async (data) => {
+export const savingUserOnDB = async (data, refferCode) => {
     console.log("arguement of savingUserDb data : ", data)
     let hashedPass = await bcrypt.hash(data.password, 10)
     let user = new userModel({
         name : data.name,
         email : data.email,
         password : hashedPass,
+        refferCode : refferCode
     });
     user.save(); 
     return user;

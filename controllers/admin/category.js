@@ -1,7 +1,5 @@
-import { disconnect } from "mongoose";
 import { categoryModal } from "../../models/category.js";
 import { productModel } from "../../models/product.js";
-import path from "path";
 
 
 export const getCategoryPage = async (req, res) => {
@@ -35,20 +33,24 @@ export const getCategoryPage = async (req, res) => {
 
 export const addNewCategory = async (req, res) => {
     try {
-        console.log("Body :", req.body); 
-        console.log("FIle :", req.file)
+
         const {categoryName, categoryDescription} = req.body;
 
-        const imagePath = req.file ? `/uploads/category/${req.file.filename}` : "";
+        const isAvailable = await categoryModal.findOne({
+            name : {
+                $regex : `^${categoryName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+                $options : "i"
+            }
+        });
 
-        const duplicate = await categoryModal.findOne({name : categoryName});
-
-        if(duplicate){
+        if(isAvailable){
             return res.json({
                 success : false,
-                message : "This category name is already taken"
+                message : "This name is already taken"
             })
         }
+
+        const imagePath = req.file ? `/uploads/category/${req.file.filename}` : "";
 
         const result = await categoryModal.create({
             name : categoryName,
@@ -133,6 +135,8 @@ export const list = async (req, res) =>  {
         status : "active"
     });
 
+    await productModel.findOneAndUpdate({categoryName : result.categoryName}, {categoryStatus : "list"})
+
     if(!result) return res.json({
         success : false,
         message : "active status failed"
@@ -151,6 +155,8 @@ export const unlist = async (req, res) =>  {
     const result = await categoryModal.findByIdAndUpdate(categoryId, {
         status : "blocked"
     });
+
+    await productModel.findOneAndUpdate({categoryName : result.categoryName}, {categoryStatus : "blocked"})
 
     if(!result) return res.json({
         success : false,

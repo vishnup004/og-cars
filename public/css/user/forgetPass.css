@@ -184,3 +184,33 @@
   }
   .auth-status.active{ color:var(--link); }
   .auth-status.error{ color:var(--error); }
+
+  ```css
+.auth-status {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.auth-status.error {
+    display: block;
+    color: #b42318;
+    background-color: #fef3f2;
+    border: 1px solid #fecdca;
+}
+
+.auth-status.success {
+    display: block;
+    color: #067647;
+    background-color: #ecfdf3;
+    border: 1px solid #abefc6;
+}
+
+.recovery-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+```

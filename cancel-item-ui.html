@@ -1,0 +1,98 @@
+<!-- Cancel Item UI Component -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Track Order – Cancel Item</title>
+  <style>
+    .order-summary {
+      border: 1px solid #ddd;
+      padding: 1rem;
+      margin-top: 2rem;
+      background: #f9f9f9;
+    }
+    .cancel-container {
+      border-top: 1px solid #ccc;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      display: none; /* hidden by default */
+    }
+    .cancel-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .cancel-item:last-child {
+      border-bottom: none;
+    }
+    .cancel-item span {
+      margin: 0 0.5rem;
+    }
+    .cancel-btn {
+      background: #d9534f;
+      color: white;
+      border: none;
+      padding: 0.4rem 0.8rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="order-summary">
+    <h2>Order #12345</h2>
+    <p>Order total: $150.00</p>
+    <!-- Cancel Item Container – will be injected here when applicable -->
+    <div id="cancelContainer" class="cancel-container">
+      <h3>Cancel Items</h3>
+      <div id="cancelItems"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Call this function with an array of cancel‑eligible items.
+     * Each item: { name, quantity, price }.
+     * If the array is empty the cancel section stays hidden.
+     */
+    function renderCancelItems(items) {
+      const container = document.getElementById('cancelContainer');
+      const list = document.getElementById('cancelItems');
+      list.innerHTML = '';
+      if (!items || items.length === 0) {
+        container.style.display = 'none';
+        return;
+      }
+      container.style.display = 'block';
+      items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cancel-item';
+        div.innerHTML = `
+          <span><strong>${item.name}</strong></span>
+          <span>Qty: ${item.quantity}</span>
+          <span>Price: $${item.price.toFixed(2)}</span>
+          <button class="cancel-btn" onclick="cancelItem(${idx})">Cancel</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // Example stub – replace with real data from your UI logic.
+    const cancelEligible = [
+      { name: 'Blue T‑Shirt', quantity: 2, price: 25.00 },
+      { name: 'Running Shoes', quantity: 1, price: 80.00 }
+    ];
+    renderCancelItems(cancelEligible);
+
+    // Simple handler – in a real app you would forward the request to the server.
+    function cancelItem(index) {
+      const item = cancelEligible[index];
+      alert(`Requested cancellation of ${item.quantity} × ${item.name}`);
+      // Remove the cancelled entry from UI (optional)
+      cancelEligible.splice(index, 1);
+      renderCancelItems(cancelEligible);
+    }
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const addressSchema = new mongoose.Schema({
     userId : {
         type : mongoose.Schema.Types.ObjectId,
-        require : true
+        required : true
     },
 
     name : {
@@ -13,42 +13,43 @@ const addressSchema = new mongoose.Schema({
 
     phoneNumber : {
         type : String,
-        require : true
+        required : true
     },
 
     addressLine : {
         type : String,
-        require : true
+        required : true
     },
 
     district : {
         type : String,
-        require : true
+        required : true
     },
 
     city : {
         type : String,
-        require : true
+        required : true
     },
 
     state : {
         type : String,
-        require : true
+        required : true
     },
 
     pincode : {
         type : String,
-        require : true
+        required : true
     },
 
     label : {
         type : String,
-        require : true
+        required : true
     },
 
     isDefault : {
         type : Boolean,
-        require : true
+        default : false,
+        required : true
     }
 
 })

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { cartModel } from "../../models/cars.js";
 import { categoryModal } from "../../models/category.js";
 import { productModel } from "../../models/product.js";
+import wishlistModal from "../../models/wishlist.js";
 
 
 export const createNewCart = async (data) => {
@@ -142,4 +143,21 @@ export const udpateQuantityMainCartService = async (cartId, itemId, qty) => {
         }
     })
     return result ;
+}
+
+export const removeCartService = async (cartId) => {
+    const result = await cartModel.deleteOne({_id : cartId});
+    return result;
+}
+
+export const removeWishlistItemService = async (productIds, userId) => {
+    const result = await wishlistModal.updateOne({user : new mongoose.Types.ObjectId(userId)}, 
+    {
+        $pull : {
+            products : {
+                $in : productIds
+            }
+        }
+    })
+    return result
 }

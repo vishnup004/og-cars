@@ -1,13 +1,48 @@
 import express from "express";
-import userModel from "../../models/user.js";
+import {userModel} from "../../models/user.js";
 import {validatingUser,savingUserOnDB, sendOtpEmail, resetUserPassword, checkingLoginCredential} from "../../services/user/userService.js";
 import bcrypt from "bcrypt";
 import { generateOtp } from "../../utils/otpGeneratore.js";
+import { walletModel } from "../../models/wallet.js";
+import { productModel } from "../../models/product.js";
+import { generateReferralCode } from "../../utils/genRefferCode.js";
+import { couponModal } from "../../models/coupon.js";
+import { walletTransactionSuccessService } from "../../services/user/walletService.js";
     
 export let signup = async (req, res) => {
-    const {name, email, password} = req.body;
+    const {name, email, password, refferCode} = req.body;
+    console.log("user enter refercode :", refferCode)
     try {
-        console.log(name, email, password)
+        const isMatch = await userModel.findOne({refferCode : refferCode, status : "active"});
+
+        console.log("is matched ", isMatch)
+
+        if(refferCode.split("").length > 0 && isMatch === null){
+            return res.render("user/signup", {message : "Invalid referel code try again"})
+        }else if (isMatch){
+            req.session.refferCode = refferCode
+            req.session.save(err => {
+                if(err) console.log("session store reffercode failed")
+            });
+        console.log("coupon saved on session in signup controller")
+        }
+        const nameRegex =  /^(?=.*\p{L})[\p{L}\p{M} .'-]{2,50}$/u;
+        const isRegex = nameRegex.test(name.trim())
+
+        if(name == "" || !isRegex){
+            return res.render("user/signup", {
+                message : "Enter valid name"
+            })
+        }
+
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        const isEmailRegexTrue = emailRegex.test(email.trim())
+
+        if(!isEmailRegexTrue){
+            return res.render("user/signup", {
+                message : "Enter valid email"
+            })
+        }
 
         let result = await validatingUser({
             name,
@@ -20,7 +55,6 @@ export let signup = async (req, res) => {
             })
         }; 
         
-        // console.log("result was successfull")
         const otp = await sendOtpEmail(email);
         console.log(`otp sent to user email : ${otp}`)
         req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
@@ -34,8 +68,6 @@ export let signup = async (req, res) => {
             if(err){
                 console.log(`this error occuring session saving in the signup function(contorller) =: ${err}`)
             }
-            // console.log("session saved!", req.session)
-            // console.log('next moving to signupOtp page redirecting')
             return res.redirect("/signupOtp")
         })
     }catch (err) {
@@ -63,7 +95,10 @@ export const varifyOTP = async (req, res) => {
             message : "Invalid OTP"
         })
     };
-    const newUser = await savingUserOnDB(req.session.userData);
+    
+    const refferCode = generateReferralCode();
+
+    const newUser = await savingUserOnDB(req.session.userData, refferCode);
     req.session.user = {
         id : newUser._id,
         name : newUser.name,
@@ -74,6 +109,40 @@ export const varifyOTP = async (req, res) => {
     delete req.session.otp;
     delete req.session.userData;
     delete req.session.otpExpiry;
+
+    await walletModel.create({
+        userId : req.session.user.id,
+        balance : 0,
+    })
+
+    console.log("session referal code : ", req.session.refferCode)
+
+    if(req.session?.refferCode){
+        //500 ADD WALLET
+        const refercode = req.session.refferCode;
+        const user = await userModel.findOne({refferCode : refercode});
+        await walletModel.updateOne({userId : user._id}, {$inc : {balance : Number(500)}})
+
+        await userModel.updateOne({_id : user._id}, {$inc : {refferCount : 1}})
+
+        //CREATE REFFER-COUPON
+        await couponModal.create({
+            couponCode : "REFERAL-COUPON",
+            discountType : "percentage",
+            discountValue : 10,
+            minOrderLimit : 0,
+            maxOrderLimit : 0,
+            usageLimit : 1,
+            startDate : new Date(),
+            status : "active",
+            couponType : "referal",
+            assignedUser : user._id,
+            newUser : req.session.user.id,
+        })
+
+        delete req.session.refferCode;
+    }
+    
 
     return res.json({
         success : true,
@@ -99,19 +168,22 @@ export const verifyEmail = async (req, res) => {
             })
         }
 
-        let OTP = await sendOtpEmail(email)
+        let OTP = await sendOtpEmail(email);
+
+        console.log("forget password otp :", OTP)
        
         req.session.forgetPassOtp = OTP;
         req.session.varifyEmail = email;
         req.session.forgetPassOtpExpiry = Date.now() + 5 * 60 * 1000;
         req.session.forgetPassOtpVerified = false;
         req.session.userId = user._id;
-        return res.redirect("/forgetPassOtp")
+        
+        return res.json({success : true, messaga : "Email verification success", redirectUrl : "/forgetPassOtp"})
     }catch(error){
         console.log(`this error comes from verifyEmail function =: ${error}`)
         res.status(500).json({
             success : false,
-            message : "Something went wrong"
+            message : "Someth ing went wrong"
         })
     }
     
@@ -193,6 +265,7 @@ export const forgetPasswordUpdate = async (req, res) => {
         delete req.session.varifyEmail;
         delete req.session.userId;
         } 
+
         return res.redirect("/home") 
         
     }catch(err){
@@ -229,6 +302,13 @@ export const login = async (req, res) => {
         name : user.name,
         email : user.email,
         role : "user",
+    }
+
+    const products = await productModel.find();
+    for(let pro of products){
+        if(pro.productName === "test refund"){
+            console.log("product data : ", pro)
+        }
     }
     req.session.save((err) => {
         if(err){

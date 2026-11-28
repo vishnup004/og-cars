@@ -12,17 +12,10 @@ const product = mongoose.Schema({
         required : true
     },
 
-    // colores : {
-    //     type : [String],
-    //     required : true
-    // },
-
-    // stock : {
-    //     type : Number,
-    //     required : true,
-    //     min : 0,
-    //     default : 0
-    // },
+    categoryName : {
+        type : String,
+        required : true
+    },
 
     price : {
         type : Number,
@@ -44,11 +37,6 @@ const product = mongoose.Schema({
         required : true
     },
 
-    // scale : {
-    //     type : String,
-    //     required : true
-    // },
-
     images : {
         type : [String],
         min : 0
@@ -66,7 +54,28 @@ const product = mongoose.Schema({
         scale : String,
         stock : Number
        }
-    ]
+    ],
+
+    offerAmount : {
+        type : Number,
+        default : null
+    },
+
+    offerStatus : {
+        type : String,
+        enum : [
+            "active",
+            "inactive",
+            "expired",
+            "delete"
+        ],
+        default : null
+    },
+
+    discountPrice : {
+        type : Number,
+        default : null
+    }
 }, {
     timestamps : true
 });

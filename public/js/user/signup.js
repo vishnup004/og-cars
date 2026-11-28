@@ -8,6 +8,8 @@ const nameInput = document.getElementById('fullname');
 const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
 const confirmInput = document.getElementById('confirmPassword');
+const referralField = document.getElementById('referralField');
+const referralInput = document.getElementById('referralCode');
 const authStatus = document.getElementById('authStatus');
 const signupBtn = document.getElementById('signupBtn');
 
@@ -57,6 +59,15 @@ nameInput.addEventListener('input', () => clearError(nameField));
 emailInput.addEventListener('input', () => clearError(emailField));
 passwordInput.addEventListener('input', () => clearError(passwordField));
 confirmInput.addEventListener('input', () => clearError(confirmField));
+referralInput?.addEventListener('input', () => {
+  referralInput.value = referralInput.value.toUpperCase().replace(/\s/g, '');
+  clearError(referralField);
+});
+
+const referralFromUrl = new URLSearchParams(window.location.search).get('ref');
+if (referralFromUrl && referralInput) {
+  referralInput.value = referralFromUrl.trim().toUpperCase();
+}
 
 // --- Validation ---
 function validateUsername(value){
@@ -76,6 +87,14 @@ function validatePassword(value){
   if (!/[^A-Za-z0-9]/.test(value)) return 'Password must include a special character';
   if (/\s/.test(value)) return 'Password must not contain spaces';
   return null;
+}
+
+function validateReferralCode(value){
+  const code = value.trim();
+  if (!code) return null;
+  return /^OG[A-Z0-9]{8}$/.test(code)
+    ? null
+    : 'Enter a valid OG referral code.';
 }
 
 function validateForm() {
@@ -109,6 +128,14 @@ function validateForm() {
     valid = false;
   } else {
     clearError(confirmField);
+  }
+
+  const referralError = validateReferralCode(referralInput?.value || '');
+  if (referralError) {
+    setError(referralField, referralError);
+    valid = false;
+  } else {
+    clearError(referralField);
   }
 
   return valid;

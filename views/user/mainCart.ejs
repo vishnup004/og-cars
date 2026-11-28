@@ -120,7 +120,7 @@
             <span class="summary-total-value" id="summary-total">₹0</span>
           </div>
 
-          <a class="btn btn-checkout" id="checkout-btn" href="/checkout">
+          <a class="btn btn-checkout" id="checkout-btn" href="/user/checkout">
             <span class="btn-inner">
               PROCEED TO CHECKOUT
               <span class="material-symbols-outlined">arrow_forward</span>
@@ -170,7 +170,7 @@
           <div class="product-body cat-product-body">
             <h3 class="product-name cat-product-name"><%= product.productName%></h3>
             <div class="price-row">
-              <span class="price">₹<%= product.price%></span>
+              <span class="price">₹<%= Number(product.price || 0).toLocaleString("en-IN") %></span>
             </div>
             <a class="btn btn-view-details" href="/product/<%= product._id%>">VIEW DETAILS</a>
           </div>

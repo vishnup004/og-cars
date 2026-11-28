@@ -3,11 +3,12 @@ import { productModel } from "../../models/product.js";
 import { cartModel } from "../../models/cars.js";
 import { updateProductQuantityService, updateCartService, createNewCart } from "../../services/user/cartService.js";
 import { relatedProductService } from "../../services/user/productService.js";
+import offerModel from "../../models/offer.js";
+import { categoryModal } from "../../models/category.js";
+import { calculateOfferPrice } from "../../helper/calculateOfferPrice.js";
 
 export const productPage = async (req, res) => {
     const productId = req.params.productId;
-    
-    // if (!mongoose.isValidObjectId(productId)) return res.redirect("/category");
 
     const product = await productModel.findOne({
         _id : productId,
@@ -18,6 +19,8 @@ export const productPage = async (req, res) => {
         req.flash("error" , "This product is no longer available")
         return res.redirect("/category")
     }
+
+    console.log("product :", product)
     
     const variants = product.variant || [];
     const clrs = [...new Set(variants.map((variant) => variant.color))];
@@ -29,6 +32,32 @@ export const productPage = async (req, res) => {
     }
 
     const relatedProducts = await relatedProductService(query)
+
+    const isProductOfferAvailable = await offerModel.findOne({productId : productId});
+    const category = await categoryModal.findOne({name : product.categoryName})
+    const isCategoryOfferAvailable = category ? await offerModel.findOne({categoryId : category._id }) : null;
+
+    const productOfferPrice = calculateOfferPrice(product.price , isProductOfferAvailable);
+    const categoryOfferPrice = calculateOfferPrice(product.price, isCategoryOfferAvailable);
+
+    let finalOffer = null;
+
+    if(isProductOfferAvailable && isCategoryOfferAvailable){
+        finalOffer = productOfferPrice.discountPrice <= categoryOfferPrice.discountPrice
+        ? productOfferPrice 
+        : categoryOfferPrice;
+    }else if(isProductOfferAvailable){
+        finalOffer = productOfferPrice
+    }else if(isCategoryOfferAvailable){
+        finalOffer = categoryOfferPrice;
+    }
+
+    const updateProductOffer = await productModel.findOneAndUpdate({_id : productId}, {
+        $set : {
+            offerAmount : finalOffer?.discountAmount,
+            discountPrice : finalOffer?.discountPrice
+        }, 
+    }, { returnDocument: "after" })
 
     res.render("user/product", { 
         product,
@@ -109,6 +138,9 @@ export const addToCart = async (req, res) => {
             message : "exists cart item updated"
         })
     } 
+
+    let actualPrice = product.offerStatus == "active" ? product.discountPrice : product.price;
+    actualPrice = Number(actualPrice.toFixed(2))
     
     if(cart){
         const obj = {
@@ -118,7 +150,7 @@ export const addToCart = async (req, res) => {
             color : selectedColor, 
             scale : selectedScale, 
             image : product.images?.[0] || "", 
-            price : product.price
+            price : actualPrice
         }
         updatedCart = await updateCartService(cart._id, obj)
     }
@@ -132,7 +164,7 @@ export const addToCart = async (req, res) => {
             color : selectedColor,
             scale : selectedScale,
             image : product.images?.[0] || "",
-            price : product.price
+            price : actualPrice,
         }
         updatedCart  = await createNewCart(obj)
     }

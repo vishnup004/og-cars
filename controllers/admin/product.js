@@ -132,6 +132,7 @@ export const listProduct = async (req, res) => {
         
             const result = await productModel.create({
                 productName : productName.trim(),
+                categoryName : productCategory,
                 discription : productDescription.trim(),
                 category : productCategory,
                 price : Number(productPrice),

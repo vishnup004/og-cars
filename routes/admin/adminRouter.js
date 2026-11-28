@@ -7,12 +7,17 @@ import { getCategoryPage, addNewCategory, editNewCategory, deleteCategory, list,
 import { listProduct, getAddProductPage, getEditProductPage, addProduct, editProduct, deleteProduct, active, block } from "../../controllers/admin/product.js";
 import { categoryUploads } from "../../config/categoryMulter.js";
 import { productUploads } from "../../config/productMulter.js";
-import { addNewOffer, loadOfferPage, deleteOffer } from "../../controllers/admin/offer.js";
+import { addNewOffer, getOfferProducts, loadOfferPage, deleteOffer, updateOffer, updateOfferStatus } from "../../controllers/admin/offer.js";
+import { createNewCoupon, getCouponPage, deleteCoupon, editCoupon, listCoupon, unlistCoupon, searchCoupon } from "../../controllers/admin/coupon.js";
+import { getOrdersList, updateOrderStatus, getOrderViewPage } from "../../controllers/admin/order.js";
+import { returnController, getReturnView, returnRequestApproveController, returnRequestRejectController, markReturnReceivedController, markReturnRefundedController, pickupSchedulingController, getScheduledData, deleteScheduledDateController} from "../../controllers/admin/return.js";
+import { adminHome, salesReportController } from "../../controllers/admin/adminHome.js";
+import { getSalesReportPage, getSalesReportData } from "../../controllers/admin/salesReport.js";
+
 
 
 router.get("/admin/login", isAdminLogin, (req, res) => res.render("admin/loginAdmin"))
 router.post("/admin/login",isAdminLogin, adminLogin)
-router.get("/admin/home", isAdminAuth,(req, res) => res.render("admin/adminhome"))
 router.get("/admin/user", isAdminAuth, usersManage);
 router.patch("/admin/user/block/:id",isAdminAuth, blockUser);
 router.patch("/admin/user/unblock/:id", isAdminAuth, unblockUser);
@@ -32,6 +37,8 @@ router.patch("/admin/category/unlist/:id", isAdminAuth, unlist);
 
 router.get("/admin/categories/search", isAdminAuth, searchCategory);
 router.get("/admin/categories/filter", isAdminAuth, filterCategory);
+
+router.get("/admin/profile", isAdminAuth, (req, res) => res.render("admin/adminProfile"))
 
 router.get("/admin/product", isAdminAuth, listProduct);
 router.get("/admin/product/add-new", isAdminAuth, getAddProductPage);
@@ -59,7 +66,50 @@ router.patch("/admin/product/list/:id", isAdminAuth, active)
 router.patch("/admin/product/unlist/:id", isAdminAuth, block)
 
 router.get("/admin/offer",isAdminAuth, loadOfferPage)
+router.get("/admin/offer/products", isAdminAuth, getOfferProducts);
 router.post("/admin/offer/add", isAdminAuth, addNewOffer)
-router.delete("/admin/offer/delete/:id", isAdminAuth, deleteOffer)
+router.delete("/admin/offer/delete/:id", isAdminAuth, deleteOffer);
+router.put("/admin/offer/edit/:id", isAdminAuth, updateOffer)
+router.patch("/admin/offer/status/:id", isAdminAuth, updateOfferStatus);
 // router.post("/admin/offer/search", isAdminAuth, searchOffers)
+
+router.get("/admin/coupon" ,isAdminAuth, getCouponPage)
+// router.get("/admin/coupons/search", isAdminAuth, searchCoupons);
+router.post("/admin/coupon/add",isAdminAuth, createNewCoupon);
+router.delete("/admin/coupon/delete/:id", isAdminAuth, deleteCoupon);
+router.put("/admin/coupon/edit/:id", isAdminAuth, editCoupon);
+router.patch("/admin/coupon/list/:id", isAdminAuth, listCoupon)
+router.patch("/admin/coupon/unlist/:id", isAdminAuth, unlistCoupon);
+router.get("/admin/coupon/search", isAdminAuth, searchCoupon)
+
+router.get("/admin/orders",isAdminAuth, (req, res) => res.render("admin/orderPage") )
+router.get("/admin/orders/list",isAdminAuth, getOrdersList);
+
+router.get("/admin/singleOrder", (req, res) => res.render("admin/singleOrd"))
+router.patch("/admin/orders/status/:id", isAdminAuth, updateOrderStatus)
+router.get("/admin/orders/viewLink/:id", isAdminAuth, getOrderViewPage)
+
+router.get("/admin/returns",isAdminAuth, (req, res) => res.render("admin/returnPage"));
+router.get("/admin/returns/list", isAdminAuth, returnController);
+router.get("/admin/returnView", isAdminAuth, (req, res) => res.render("admin/returnView"))
+router.get("/admin/return/view", isAdminAuth, getReturnView);
+
+router.get("/admin/home", isAdminAuth, adminHome);
+router.get("/admin/sales-report", isAdminAuth, getSalesReportPage);
+router.get("/admin/sales-report/data", isAdminAuth, getSalesReportData);
+// router.get("/admin/salesReport", isAdminAuth, (req, res) => res.render("admin/salesReport"));
+
+router.patch("/admin/returns/approve/:id", isAdminAuth, returnRequestApproveController);
+router.patch("/admin/returns/reject/:id", isAdminAuth, returnRequestRejectController);
+router.patch("/admin/returns/receive/:id", isAdminAuth, markReturnReceivedController);
+router.patch("/admin/returns/refund/:id", isAdminAuth, markReturnRefundedController);
+
+router.post("/admin/returns/:id/pickup", isAdminAuth, pickupSchedulingController);
+router.get("/admin/returns/:id/pickup", isAdminAuth, getScheduledData);
+router.delete("/admin/returns/:id/pickup", isAdminAuth, deleteScheduledDateController)
+
+router.get("/sales-report/download", isAdminAuth, salesReportController)
+
+
+
 export default router   

@@ -1,168 +1,321 @@
-/* ===== DEMO DATA ===== */
-const STATS = [
-  { label: "Total vehicles", value: "312", delta: "+8.4%", up: true, icon: "🚗" },
-  { label: "Orders today", value: "27", delta: "+14.1%", up: true, icon: "🛒" },
-  { label: "Revenue (MTD)", value: "$1.84M", delta: "+5.6%", up: true, icon: "৳" },
-  { label: "Active users", value: "4,208", delta: "-1.2%", up: false, icon: "◫" },
-];
+/**
+ * OG_CARS Admin Dashboard Client Script
+ * Handles chart visualization, timeframe filters, mobile navigation, and UI interactivity.
+ */
 
-const ORDERS = [
-  { id: "#OG-1042", vehicle: "Toyota Fortuner 2023", customer: "Riya Sharma", amount: "$38,200", status: "delivered" },
-  { id: "#OG-1041", vehicle: "Hyundai Creta 2024", customer: "Karan Mehta", amount: "$21,500", status: "processing" },
-  { id: "#OG-1040", vehicle: "Kia Seltos 2022", customer: "Neha Verma", amount: "$18,900", status: "cancelled" },
-  { id: "#OG-1039", vehicle: "Mahindra XUV700", customer: "Aman Gupta", amount: "$24,300", status: "delivered" },
-  { id: "#OG-1038", vehicle: "Honda City 2023", customer: "Sara Khan", amount: "$16,750", status: "processing" },
-];
+document.addEventListener("DOMContentLoaded", () => {
+  initRevenueChart();
+  initDateFilterDropdown();
+  initMobileNavigation();
+  initActionHandlers();
+});
 
-const PRODUCTS = [
-  { name: "Toyota Fortuner 2023", meta: "SUV · Diesel · 12 units left", price: "$38,200", icon: "🚙" },
-  { name: "Hyundai Creta 2024", meta: "SUV · Petrol · 8 units left", price: "$21,500", icon: "🚗" },
-  { name: "Kia Seltos 2022", meta: "SUV · Petrol · 3 units left", price: "$18,900", icon: "🚗" },
-  { name: "Mahindra XUV700", meta: "SUV · Diesel · 6 units left", price: "$24,300", icon: "🚙" },
-];
+/* ==========================================================================
+   GLOBAL CHART STATE & REVENUE VISUALIZATION
+   ========================================================================== */
 
-const ACTIVITY = [
-  { text: "<b>Riya Sharma</b> placed an order for Toyota Fortuner", time: "6 min ago", color: "var(--ok)" },
-  { text: "<b>New offer</b> \"Festive Discount\" was published", time: "22 min ago", color: "var(--accent-bright)" },
-  { text: "<b>Karan Mehta</b> updated coupon SUMMER25", time: "48 min ago", color: "var(--warn)" },
-  { text: "<b>Order #OG-1040</b> was cancelled", time: "1 hr ago", color: "var(--danger)" },
-  { text: "<b>Neha Verma</b> registered as a new user", time: "2 hr ago", color: "var(--ok)" },
-];
+let revenueChartInstance = null;
 
-/* ===== HELPERS ===== */
-function showToast(msg) {
-  const toast = document.getElementById("toast");
-  toast.textContent = msg;
-  toast.classList.add("show");
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
-}
+const CHART_DATASETS = {
+  all: {
+    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+    data: [28000, 36000, 48000, 65000, 98000, 124500]
+  },
+  "6m": {
+    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+    data: [28000, 36000, 48000, 65000, 98000, 124500]
+  },
+  "1y": {
+    labels: ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+    data: [18000, 22000, 31000, 45000, 52000, 68000, 74000, 82000, 91000, 102000, 115000, 124500]
+  },
+  "30d": {
+    labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
+    data: [24000, 42000, 78000, 124500]
+  }
+};
 
-/* ===== RENDER ===== */
-function renderStats() {
-  document.getElementById("statsGrid").innerHTML = STATS.map(s => `
-    <div class="stat-card">
-      <div class="stat-top">
-        <span class="stat-label">${s.label}</span>
-        <span class="stat-icon">${s.icon}</span>
-      </div>
-      <span class="stat-value">${s.value}</span>
-      <span class="stat-delta ${s.up ? "delta-up" : "delta-down"}">
-        ${s.up ? "▲" : "▼"} ${s.delta} vs last period
-      </span>
-    </div>
-  `).join("");
-}
+/**
+ * Initialize the Chart.js glowing cyan area chart matching the demo design.
+ */
+function initRevenueChart() {
+  const canvas = document.getElementById("revenueChart");
+  if (!canvas) return;
 
-function renderOrders() {
-  document.getElementById("ordersTableBody").innerHTML = ORDERS.map(o => `
-    <tr>
-      <td class="cell-strong">${o.id}</td>
-      <td class="cell-dim">${o.vehicle}</td>
-      <td class="cell-dim">${o.customer}</td>
-      <td class="cell-dim">${o.amount}</td>
-      <td><span class="badge badge-${o.status}">${o.status}</span></td>
-    </tr>
-  `).join("");
-}
+  // Verify Chart.js availability
+  if (typeof Chart === "undefined") {
+    renderFallbackCanvas(canvas);
+    return;
+  }
 
-function renderProducts() {
-  document.getElementById("productList").innerHTML = PRODUCTS.map(p => `
-    <li class="product-item">
-      <div class="product-thumb">${p.icon}</div>
-      <div class="product-body">
-        <p class="product-name">${p.name}</p>
-        <p class="product-meta">${p.meta}</p>
-      </div>
-      <span class="product-price">${p.price}</span>
-    </li>
-  `).join("");
-}
+  const ctx = canvas.getContext("2d");
 
-function renderActivity() {
-  document.getElementById("activityList").innerHTML = ACTIVITY.map(a => `
-    <li class="activity-item">
-      <span class="activity-dot" style="background:${a.color}"></span>
-      <div class="activity-body">
-        <p class="activity-text">${a.text}</p>
-        <p class="activity-time">${a.time}</p>
-      </div>
-    </li>
-  `).join("");
-}
+  // Create gradient fill: cyan top fading to transparent bottom
+  const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+  gradient.addColorStop(0, "rgba(56, 189, 248, 0.42)");
+  gradient.addColorStop(0.65, "rgba(56, 189, 248, 0.12)");
+  gradient.addColorStop(1, "rgba(56, 189, 248, 0.0)");
 
-function renderDate() {
-  const el = document.getElementById("dateLabel");
-  const now = new Date();
-  el.textContent = now.toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric", year: "numeric"
+  const initialData = CHART_DATASETS.all;
+
+  revenueChartInstance = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: initialData.labels,
+      datasets: [
+        {
+          label: "Current Revenue",
+          data: initialData.data,
+          borderColor: "#38bdf8",
+          borderWidth: 3.5,
+          tension: 0.42,
+          fill: true,
+          backgroundColor: gradient,
+          pointRadius: 0,
+          pointHoverRadius: 6,
+          pointHoverBackgroundColor: "#ffffff",
+          pointHoverBorderColor: "#38bdf8",
+          pointHoverBorderWidth: 3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false // Using custom HTML legend matching mockup
+        },
+        tooltip: {
+          enabled: true,
+          backgroundColor: "#0d1627",
+          titleColor: "#94a3b8",
+          bodyColor: "#f8fafc",
+          borderColor: "#1f2e47",
+          borderWidth: 1,
+          padding: { top: 8, bottom: 8, left: 12, right: 12 },
+          cornerRadius: 8,
+          displayColors: false,
+          callbacks: {
+            title: (items) => `${items[0].label}`,
+            label: (item) => `Revenue: ₹${item.raw.toLocaleString('en-IN')}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: {
+            display: false,
+            drawBorder: false
+          },
+          ticks: {
+            color: "#64748b",
+            font: {
+              family: "'Plus Jakarta Sans', sans-serif",
+              size: 12,
+              weight: "500"
+            },
+            padding: 10
+          }
+        },
+        y: {
+          display: false, // Hidden y-axis matching the exact design
+          grid: {
+            display: false
+          },
+          beginAtZero: false,
+          suggestedMin: 15000,
+          suggestedMax: 135000
+        }
+      },
+      interaction: {
+        intersect: false,
+        mode: "index"
+      }
+    }
   });
 }
 
-/* ===== NAV ===== */
-function initNav() {
-  const links = document.querySelectorAll(".nav-link");
-  links.forEach(link => {
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-      links.forEach(l => l.classList.remove("active"));
-      link.classList.add("active");
-      showToast(`This is a demo — "${link.textContent.trim()}" page isn't built yet.`);
-      if (window.innerWidth <= 760) document.getElementById("sidebar").classList.remove("open");
+/**
+ * Fallback native 2D canvas drawing in case Chart.js is not loaded.
+ */
+function renderFallbackCanvas(canvas) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width = canvas.parentElement.clientWidth || 600;
+  const h = canvas.height = canvas.parentElement.clientHeight || 260;
+
+  const points = [
+    { x: w * 0.05, y: h * 0.82 },
+    { x: w * 0.22, y: h * 0.74 },
+    { x: w * 0.42, y: h * 0.62 },
+    { x: w * 0.62, y: h * 0.46 },
+    { x: w * 0.82, y: h * 0.26 },
+    { x: w * 0.95, y: h * 0.16 }
+  ];
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, h);
+  gradient.addColorStop(0, "rgba(56, 189, 248, 0.4)");
+  gradient.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+
+  // Fill Area
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 0; i < points.length - 1; i++) {
+    const xc = (points[i].x + points[i + 1].x) / 2;
+    const yc = (points[i].y + points[i + 1].y) / 2;
+    ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+  }
+  ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+  ctx.lineTo(points[points.length - 1].x, h);
+  ctx.lineTo(points[0].x, h);
+  ctx.closePath();
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  // Draw Stroke Line
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 0; i < points.length - 1; i++) {
+    const xc = (points[i].x + points[i + 1].x) / 2;
+    const yc = (points[i].y + points[i + 1].y) / 2;
+    ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+  }
+  ctx.lineTo(points[points.length - 1].x, points[points.length - 1].y);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+/* ==========================================================================
+   DATE FILTER DROPDOWN
+   ========================================================================== */
+
+function initDateFilterDropdown() {
+  const btn = document.getElementById("dateFilterBtn");
+  const menu = document.getElementById("dateFilterMenu");
+  const label = document.getElementById("dateFilterLabel");
+
+  if (!btn || !menu) return;
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = menu.classList.contains("show");
+    menu.classList.toggle("show");
+    btn.setAttribute("aria-expanded", !isOpen);
+  });
+
+  // Handle menu item selection
+  menu.querySelectorAll(".dropdown-item").forEach((item) => {
+    item.addEventListener("click", () => {
+      menu.querySelectorAll(".dropdown-item").forEach((el) => el.classList.remove("active"));
+      item.classList.add("active");
+
+      const period = item.getAttribute("data-period");
+      label.textContent = item.textContent.toUpperCase();
+      menu.classList.remove("show");
+      btn.setAttribute("aria-expanded", "false");
+
+      updateChartPeriod(period);
+      showToast(`Showing revenue data for: ${item.textContent}`);
     });
   });
+
+  // Close dropdown on outside click
+  document.addEventListener("click", (e) => {
+    if (!btn.contains(e.target) && !menu.contains(e.target)) {
+      menu.classList.remove("show");
+      btn.setAttribute("aria-expanded", "false");
+    }
+  });
 }
 
-/* ===== SIDEBAR TOGGLE ===== */
-function initSidebarToggle() {
+function updateChartPeriod(period) {
+  if (!revenueChartInstance) return;
+
+  const dataset = CHART_DATASETS[period] || CHART_DATASETS.all;
+  revenueChartInstance.data.labels = dataset.labels;
+  revenueChartInstance.data.datasets[0].data = dataset.data;
+  revenueChartInstance.update("active");
+}
+
+/* ==========================================================================
+   MOBILE NAVIGATION
+   ========================================================================== */
+
+function initMobileNavigation() {
   const btn = document.getElementById("menuBtn");
   const sidebar = document.getElementById("sidebar");
-  btn.addEventListener("click", () => sidebar.classList.toggle("open"));
+  if (!btn || !sidebar) return;
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    sidebar.classList.toggle("open");
+  });
+
   document.addEventListener("click", (e) => {
     if (window.innerWidth > 760) return;
     if (!sidebar.contains(e.target) && !btn.contains(e.target)) {
       sidebar.classList.remove("open");
     }
   });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebar.classList.contains("open")) {
+      sidebar.classList.remove("open");
+    }
+  });
 }
 
-/* ===== QUICK ACTIONS ===== */
-function initQuickActions() {
-  document.querySelectorAll(".qa-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const map = {
-        "add-product": "Add vehicle form would open here.",
-        "new-offer": "New offer editor would open here.",
-        "new-coupon": "New coupon form would open here.",
-        "add-user": "Add user form would open here.",
-      };
-      showToast(map[btn.dataset.action] || "Action triggered.");
+/* ==========================================================================
+   ACTION HANDLERS & NOTIFICATION TOAST
+   ========================================================================== */
+
+function initActionHandlers() {
+  // Sales Report Navigation
+  const reportBtn = document.getElementById("salesReportBtn");
+  if (reportBtn) {
+    reportBtn.addEventListener("click", () => {
+      window.location.assign("/admin/sales-report");
+    });
+  }
+
+  // Order Table Row Click
+  const orderRows = document.querySelectorAll(".order-row");
+  orderRows.forEach((row) => {
+    row.addEventListener("click", () => {
+      const orderId = row.getAttribute("data-id");
+      showToast(`Order ${orderId} selected`);
+    });
+  });
+
+  // Low Stock Items Click
+  const lowStockItems = document.querySelectorAll(".low-stock-item");
+  lowStockItems.forEach((item) => {
+    item.addEventListener("click", () => {
+      const name = item.querySelector(".item-name")?.textContent || "Product";
+      showToast(`Viewing inventory details: ${name}`);
     });
   });
 }
 
-/* ===== MISC BUTTONS ===== */
-function initButtons() {
-  document.getElementById("notifBtn").addEventListener("click", () => {
-    showToast("You have 3 unread notifications.");
-  });
-  document.getElementById("viewAllOrders").addEventListener("click", () => {
-    showToast("Full orders list would open here.");
-  });
-  document.getElementById("viewAllProducts").addEventListener("click", () => {
-    showToast("Full vehicle inventory would open here.");
-  });
-}
+/**
+ * User-facing Toast Notification
+ */
+let toastTimeout = null;
 
-/* ===== INIT ===== */
-document.addEventListener("DOMContentLoaded", () => {
-  renderDate();
-  renderStats();
-  renderOrders();
-  renderProducts();
-  renderActivity();
-  initNav();
-  initSidebarToggle();
-  initQuickActions();
-  initButtons();
-});
+function showToast(message) {
+  const toast = document.getElementById("dashToast");
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  if (toastTimeout) {
+    clearTimeout(toastTimeout);
+  }
+
+  toastTimeout = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2600);
+}

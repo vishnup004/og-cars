@@ -1,15 +1,21 @@
 import mongoose from "mongoose";
 import { cartModel } from "../../models/cars.js";
 import { productModel } from "../../models/product.js";
-import { relatedProductsService, cartItemRemoveService, cartDrawerItemRemoveService, cartDrawerProductRemoveService, findCartWithFilter, cartDrawerQtyUpdate, udpateQuantityMainCartService} from "../../services/user/cartService.js";
+import { orderModel } from "../../models/order.js";
+import { relatedProductsService, cartItemRemoveService, cartDrawerItemRemoveService, cartDrawerProductRemoveService, 
+    findCartWithFilter,cartDrawerQtyUpdate, udpateQuantityMainCartService, removeCartService, removeWishlistItemService} from "../../services/user/cartService.js";
 const validId = (id) => mongoose.isValidObjectId(id);
 
 export const getCartItmes = async (req, res) => {
     const userId = req.session.user.id
 
-    const cart = await cartModel.findOne({ userId });
+    const cart = await cartModel.findOne({ userId }) || [];
     const items = cart?.items || [];
-
+    const isExists = await orderModel.findOne({cartId : cart._id, paymentStatus : "PAID", orderStatus : "PROCESSING"}) || null;
+    
+    if(isExists) {
+        await removeCartService(cart._id)
+    }
     let updateItems = [];
 
     if(items){
@@ -32,20 +38,23 @@ export const getCartItmes = async (req, res) => {
                 price : product.price,
                 stock : Number(product.variant?.find((variant) =>
                     variant.color === item.color && variant.scale === item.scale
-                )?.stock || 0)
+                )?.stock || 0),
+                offerStatus : product.offerStatus,
+                discountPrice : product.discountPrice
             })
         }
     }
 
-
+    const productIds = updateItems.map(item => new mongoose.Types.ObjectId(item.productId));
+    const updateWishlist = await removeWishlistItemService(productIds, req.session.user.id)
 
     const totalAmount = updateItems.reduce((total, item) => {
-        return total + Number(item.price) * Number(item.quantity)
+        return total + Number(item.discountPrice && item.offerStatus == "active" ? item.discountPrice : item.price) * Number(item.quantity)
     }, 0);
 
     return res.json({ 
         success: true,
-         items: updateItems,
+         items: updateItems || [],
           totalAmount
         });
 };
@@ -134,7 +143,7 @@ export const cartDrawerItemRemove = async (req, res) => {
 
 export const cartDrawerUpdate = async (req, res) => {
     const { itemId, productId, quantity } = req.body;
-    console.log(`console from cartDrawerUpdate : item id : ${itemId}, productid : ${productId}, quantity :${quantity}`)
+
     const qty = Number(quantity);
     if (!Number.isInteger(qty) || qty < 1) {
         return res.status(400).json({
