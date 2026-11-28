@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/css/user/home.css">
+    <link rel="stylesheet" href="/css/user/category.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/checkout.css">
+
+    <title>OG_CARS - Express Checkout</title>
+</head>
+<body>
+
+<!-- Top Navigation Bar (Consistent across all pages) -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a class="brand" href="/home">OG_CARS</a>
+    <div class="nav-links">
+      <a class="nav-link" href="/home">Shop</a>
+      <a class="nav-link" href="/category">Categories</a>
+      <a class="nav-link" href="#">About</a>
+      <a class="nav-link" href="#">Faq</a>
+    </div>
+    <div class="nav-actions">
+      <div class="icon-buttons">
+        <button class="icon-btn" aria-label="Search" type="button">
+          <span class="material-symbols-outlined">search</span>
+        </button>
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
+          <span class="material-symbols-outlined">favorite_border</span>
+          <span class="wishlist-dot" aria-hidden="true"></span>
+        </a>
+        <a class="icon-btn icon-btn-cart" href="/mainCart" aria-label="Cart">
+          <span class="material-symbols-outlined">shopping_cart</span>
+          <span class="cart-dot" id="nav-cart-dot"></span>
+        </a>
+        <a href="/profile" class="icon-btn" aria-label="Account" id="profile-button">
+          <span class="material-symbols-outlined">person</span>
+        </a>
+        <button class="icon-btn menu-btn" type="button" aria-label="Menu">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content">
+
+  <!-- Page Header / Breadcrumb -->
+  <section class="cat-page-header">
+    <div class="cat-page-header-inner">
+      <p class="cat-breadcrumb">
+        <a href="/home">HOME</a>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <a href="/mainCart">CART</a>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <span>CHECKOUT</span>
+      </p>
+      <div class="co-header-title-row">
+        <h1 class="cat-page-title">EXPRESS <span class="accent">CHECKOUT</span></h1>
+        <!-- <div class="co-secure-pill">
+          <span class="material-symbols-outlined">lock</span>
+          <span>256-BIT ENCRYPTED</span>
+        </div> -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Checkout Main Grid -->
+  <section class="checkout-layout">
+    <div class="checkout-layout-inner">
+
+      <!-- ================= LEFT COLUMN: STEPS ================= -->
+      <div class="checkout-main">
+
+        <!-- STEP 1: CONTACT INFO -->
+        <!-- <div class="co-step-card glass-card">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge">01</span>
+              <h2 class="co-step-title">CONTACT INFORMATION</h2>
+            </div>
+            <a class="co-auth-link" href="/login?redirect=/user/checkout">
+              <span>Already have an account?</span> <strong>Log in</strong>
+            </a>
+          </div>
+
+          <div class="co-step-body">
+            <div class="co-form-grid">
+              <div class="co-form-group co-col-full">
+                <label class="co-label" for="co-contact">Email or Mobile Phone Number <span class="co-req">*</span></label>
+                <div class="co-input-wrapper">
+                  <span class="material-symbols-outlined co-input-icon">alternate_email</span>
+                  <input
+                    type="text"
+                    id="co-contact"
+                    class="co-input"
+                    placeholder="e.g. pilot@ogcars.com or 9876543210"
+                    autocomplete="email"
+                    value=""
+                  >
+                </div>
+                <p class="co-field-error" id="co-contact-error" hidden></p>
+              </div>
+
+              <div class="co-form-group co-col-half">
+                <label class="co-label" for="co-fullname">Full Name</label>
+                <div class="co-input-wrapper">
+                  <span class="material-symbols-outlined co-input-icon">person</span>
+                  <input
+                    type="text"
+                    id="co-fullname"
+                    class="co-input"
+                    placeholder="Your Full Name"
+                    autocomplete="name"
+                  >
+                </div>
+              </div>
+
+              <div class="co-form-group co-col-half">
+                <label class="co-label" for="co-alt-phone">Alternate Phone (Optional)</label>
+                <div class="co-input-wrapper">
+                  <span class="material-symbols-outlined co-input-icon">call</span>
+                  <input
+                    type="tel"
+                    id="co-alt-phone"
+                    class="co-input"
+                    placeholder="10-digit mobile number"
+                    maxlength="10"
+                  >
+                </div>
+              </div>
+            </div>
+
+            <label class="co-checkbox-label">
+              <input type="checkbox" id="co-news" checked>
+              <span class="co-checkbox-custom"></span>
+              <span class="co-checkbox-text">Send me real-time dispatch updates and exclusive racer discounts via Email / WhatsApp</span>
+            </label>
+          </div>
+        </div> -->
+
+        <!-- STEP 2: SHIPPING / DELIVERY ADDRESS -->
+        <div class="co-step-card glass-card" id="co-address-section">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge">02</span>
+              <h2 class="co-step-title">DELIVERY ADDRESS</h2>
+            </div>
+            <button type="button" class="btn-co-secondary" id="co-open-add-addr-btn">
+              <span class="material-symbols-outlined">add</span>
+              <span>ADD NEW ADDRESS</span>
+            </button>
+          </div>
+
+          <div class="co-step-body">
+            <!-- Address Cards Grid (populated dynamically or fallback to initial card) -->
+            <div class="co-address-grid" id="co-address-list">
+              <!-- <% if (typeof addresses !== 'undefined' && addresses && addresses.length > 0) { %> -->
+                <% addresses.forEach((address, index) => { %>
+                  <div
+                    class="co-address-card <%= index === 0 ? 'selected' : 'unselected' %>"
+                    data-address-id="<%= address._id %>"
+                    data-is-default="<%= address.isDefault ? 'true' : 'false' %>"
+                    data-name="<%= address.name %>"
+                    data-phone="<%= address.phoneNumber %>"
+                    data-address-line="<%= address.addressLine %>"
+                    data-city="<%= address.city %>"
+                    data-district="<%= address.district %>"
+                    data-state="<%= address.state %>"
+                    data-pincode="<%= address.pincode %>"
+                    data-label="<%= address.label || 'HOME' %>"
+                  >
+                    <div class="co-addr-top">
+                      <label class="co-addr-radio-label">
+                        <input type="radio" name="co-selected-address" value="<%= address._id %>" <%= index === 0 ? 'checked' : '' %>>
+                        <span class="co-radio-dot"></span>
+                        <span class="co-addr-label-tag"><%= address.label || 'HOME' %></span>
+                      </label>
+                      <% if (address.isDefault) { %>
+                        <span class="co-addr-default-tag">DEFAULT</span>
+                      <% } %>
+                      <button type="button" class="co-addr-edit-btn" data-edit-id="<%= address._id %>" aria-label="Edit address">
+                        <span class="material-symbols-outlined">edit</span>
+                      </button>
+                    </div>
+                    <div class="co-addr-content">
+                      <p class="co-addr-name"><%= address.name %></p>
+                      <p class="co-addr-text"><%= address.addressLine %>, <%= address.city %>, <%= address.district %>, <%= address.state %> - <%= address.pincode %></p>
+                      <p class="co-addr-phone"><span class="material-symbols-outlined">phone_iphone</span> +91 <%= address.phoneNumber %></p>
+                    </div>
+                  </div>
+                <% }) %>
+              <!-- <% } else { %> -->
+                <!-- Default Initial / Fallback Interactive Address Card -->
+                <!-- <div
+                  class="co-address-card selected"
+                  id="co-address-card"
+                  data-address-id="ADDR_DEFAULT"
+                  data-name="Alex Mercer"
+                  data-phone="9876543210"
+                  data-address-line="Sector 7G, Level 4, 128 Neural Pathway"
+                  data-city="Bengaluru"
+                  data-district="Urban"
+                  data-state="Karnataka"
+                  data-pincode="560001"
+                  data-label="HOME"
+                >
+                  <div class="co-addr-top">
+                    <label class="co-addr-radio-label">
+                      <input type="radio" name="co-selected-address" value="ADDR_DEFAULT" checked>
+                      <span class="co-radio-dot"></span>
+                      <span class="co-addr-label-tag">HOME</span>
+                    </label>
+                    <button type="button" class="co-addr-edit-btn" id="co-default-edit-btn" aria-label="Edit address">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                  </div>
+                  <div class="co-addr-content">
+                    <p class="co-addr-name">Alex Mercer</p>
+                    <p class="co-addr-text">Sector 7G, Level 4, 128 Neural Pathway, Bengaluru, Karnataka - 560001</p>
+                    <p class="co-addr-phone"><span class="material-symbols-outlined">phone_iphone</span> +91 9876543210</p>
+                  </div>
+                </div> -->
+              <!-- <% } %> -->
+            </div>
+
+            <!-- Empty address state (hidden when cards exist) -->
+            <div class="co-address-empty-box" id="co-address-empty" hidden>
+              <span class="material-symbols-outlined co-empty-addr-icon">location_off</span>
+              <p class="co-empty-addr-title">No delivery address selected</p>
+              <p class="co-empty-addr-desc">Please add your shipping address to calculate delivery details and complete your order.</p>
+              <button type="button" class="btn btn-primary co-btn-sm" id="co-empty-add-btn">
+                <span class="btn-inner">
+                  <span class="material-symbols-outlined">add_location_alt</span>
+                  ADD DELIVERY ADDRESS
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: SHIPPING SPEED / METHOD -->
+        <!-- <div class="co-step-card glass-card">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge">03</span>
+              <h2 class="co-step-title">DELIVERY SPEED</h2>
+            </div>
+          </div>
+
+          <div class="co-step-body">
+            <div class="co-shipping-options">
+              <label class="co-ship-option active">
+                <input type="radio" name="shippingMethod" value="standard" checked>
+                <span class="co-radio-dot"></span>
+                <div class="co-ship-info">
+                  <div class="co-ship-top">
+                    <strong class="co-ship-title">STANDARD GROUND EXPRESS</strong>
+                    <span class="co-ship-price free">FREE</span>
+                  </div>
+                  <p class="co-ship-desc">Reliable delivery in 3–5 business days. Factory cushioned RC packaging.</p>
+                </div>
+              </label>
+
+              <label class="co-ship-option">
+                <input type="radio" name="shippingMethod" value="priority">
+                <span class="co-radio-dot"></span>
+                <div class="co-ship-info">
+                  <div class="co-ship-top">
+                    <strong class="co-ship-title">OG PRIORITY AIR DISPATCH</strong>
+                    <span class="co-ship-price">₹149.00</span>
+                  </div>
+                  <p class="co-ship-desc">High-priority air express. 24–48 hours transit with tamper-evident seal.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div> -->
+
+        <!-- STEP 4: PAYMENT OPTIONS -->
+        <div class="co-step-card glass-card">
+          <div class="co-step-header">
+            <div class="co-step-num-title">
+              <span class="co-step-badge">04</span>
+              <h2 class="co-step-title">PAYMENT METHOD</h2>
+            </div>
+          </div>
+
+          <div class="co-step-body">
+            <!-- <p class="co-step-subtitle">All transactions are encrypted with 256-bit SSL banking grade security.</p> -->
+
+            <div class="co-payment-methods">
+
+              <!-- Method 1: Razorpay / Online -->
+              <div class="co-pay-method active" data-method="razorpay">
+                <label class="co-pay-method-head">
+                  <input type="radio" name="payment" value="razorpay" checked>
+                  <span class="co-radio-dot"></span>
+                  <div class="co-pay-title-wrap">
+                    <span class="co-pay-name">Instant Online Payment (RazorPay / UPI / Cards / NetBanking)</span>
+                    <div class="co-pay-badges">
+                      <span class="co-tag-badge">UPI</span>
+                      <span class="co-tag-badge">GPAY</span>
+                      <span class="co-tag-badge">PHONEPE</span>
+                      <span class="co-tag-badge">CARDS</span>
+                      <span class="co-tag-badge">NETBANKING</span>
+                    </div>
+                  </div>
+                </label>
+                <div class="co-pay-method-body">
+                  <div class="co-pay-info-box">
+                    <span class="material-symbols-outlined co-pay-icon">bolt</span>
+                    <div>
+                      <p class="co-pay-highlight">Fastest Checkout & Instant Order Confirmation</p>
+                      <p class="co-pay-note">Supports Google Pay, PhonePe, Paytm, BHIM UPI, Visa, MasterCard, RuPay, and 50+ NetBanking options via Razorpay.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Method 2: Cash on Delivery -->
+              <div class="co-pay-method" data-method="cod">
+                <label class="co-pay-method-head">
+                  <input type="radio" name="payment" value="cod">
+                  <span class="co-radio-dot"></span>
+                  <div class="co-pay-title-wrap">
+                    <span class="co-pay-name">Cash on Delivery (COD)</span>
+                    <span class="co-tag-badge cod">VERIFIED ON ARRIVAL</span>
+                  </div>
+                </label>
+                <div class="co-pay-method-body" style="display: none;">
+                  <div class="co-pay-info-box">
+                    <span class="material-symbols-outlined co-pay-icon">payments</span>
+                    <div>
+                      <p class="co-pay-highlight">Pay cash or scan QR at your doorstep</p>
+                      <p class="co-pay-note">Please ensure exact cash or UPI readiness at the time of delivery.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Method 3: Wallet Balance -->
+              <div class="co-pay-method" data-method="wallet">
+                <label class="co-pay-method-head">
+                  <input type="radio" name="payment" value="wallet">
+                  <span class="co-radio-dot"></span>
+                  <div class="co-pay-title-wrap">
+                    <span class="co-pay-name">OG Store Wallet / Credits</span>
+                    <span class="co-tag-badge wallet">
+    BALANCE: ₹<%= Number(walletBalance || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) %>
+</span>
+                  </div>
+                </label>
+                <div class="co-pay-method-body" style="display: none;">
+                  <div class="co-pay-info-box">
+                    <span class="material-symbols-outlined co-pay-icon">account_balance_wallet</span>
+                    <div>
+                      <p class="co-pay-highlight">Instant 1-Click Payment from your OG_CARS wallet</p>
+                      <p class="co-pay-note">Your wallet balance must cover the full order total to use this payment method.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= RIGHT COLUMN: STICKY SUMMARY ================= -->
+      <aside class="checkout-sidebar">
+        <% 
+      const checkoutItems = Array.isArray(product?.items) ? product.items : [];
+      const checkoutItemCount = checkoutItems.reduce((count, item) => count + Number(item.quantity || 0), 0);
+      const checkoutSubtotal = checkoutItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+        %>
+        <div class="co-summary-card glass-card">
+          <div class="co-summary-header">
+            <h2 class="co-summary-title">ORDER SUMMARY</h2>
+        <span class="co-item-count-badge" id="co-items-count-badge"><%= checkoutItemCount %> <%= checkoutItemCount === 1 ? "ITEM" : "ITEMS" %></span>
+          </div>
+
+          <!-- Items Container -->
+          <div class="co-items-scroll" id="co-items">
+        <% if (checkoutItems.length) { %>
+          <% checkoutItems.forEach(item => { %>
+            <div class="co-item-row" data-id="<%= item.productId %>">
+              <div class="co-item-thumb">
+                <img
+                  src="<%= item.image || '/images/placeholder-product.jpg' %>"
+                  alt="<%= item.productName || 'Product' %>"
+                  onerror="this.onerror=null; this.src='/images/placeholder-product.jpg'">
+                <% if (item.quantity > 1) { %>
+                  <span class="co-item-qty-badge"><%= item.quantity %></span>
+                <% } %>
+              </div>
+              <div class="co-item-details">
+                <h3 class="co-item-title"><%= item.productName || 'Product' %></h3>
+                <span class="co-item-tag">QTY: <%= item.quantity %></span>
+              </div>
+              <div class="co-item-pricing">
+               <span class="co-item-final-price">
+    ₹<%= (Number(item.price || 0) * Number(item.quantity || 0)).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) %>
+</span>
+              </div>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <p class="co-empty-cart">Your cart is empty.</p>
+        <% } %>
+          </div>
+
+          <div class="co-summary-divider"></div>
+
+          <!-- Coupon / Promo code -->
+          <div class="co-coupon-section">
+            <button
+              type="button"
+              class="co-coupons-drawer-btn"
+              id="view-coupons-btn"
+              aria-expanded="false"
+              aria-controls="coupon-drawer"
+            >
+              <span class="material-symbols-outlined">confirmation_number</span>
+              <span>View available coupons</span>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <label class="co-label" for="discount-code">Enter coupon code</label>
+            <div class="co-coupon-input-wrap">
+              <span class="material-symbols-outlined co-coupon-lead-icon">local_activity</span>
+              <input
+                type="text"
+                id="discount-code"
+                class="co-coupon-input"
+                placeholder="Enter coupon code"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Coupon or promo code"
+              >
+              <button type="button" class="co-coupon-apply-btn" id="apply-coupon-btn">
+                <span>APPLY</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="co-summary-divider"></div>
+
+          <!-- Price Calculations -->
+          <div class="co-price-breakdown">
+            <div class="co-calc-row">
+              <span class="co-calc-label">Cart Subtotal</span>
+              <span class="co-calc-val" id="co-subtotal" data-value="<%= checkoutSubtotal %>">₹<%= checkoutSubtotal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
+            </div>
+
+            <div class="co-calc-row">
+              <span class="co-calc-label">Shipping & Handling</span>
+              <span class="co-calc-val co-shipping-val" id="co-shipping" data-value="0">
+                <span class="co-badge-free">FREE</span>
+              </span>
+            </div>
+
+            <div class="co-calc-row co-discount-row" id="co-discount-row" hidden>
+              <span class="co-calc-label">
+                Coupon Savings <strong id="co-discount-code-label"></strong>
+              </span>
+              <span class="co-calc-val co-discount-val" id="co-discount-amount">- ₹0.00</span>
+            </div>
+
+            <div class="co-calc-row">
+              <span class="co-calc-label">Incuding tax</span>
+              <span class="co-calc-val co-tax-amount" id="co-tax" data-value="10">₹10.00</span>
+            </div>
+          </div>
+
+          <!-- Grand Total & Savings -->
+          <div class="co-grand-total-box">
+            <div class="co-total-row">
+              <div class="co-total-label-wrap">
+                <span class="co-total-label">FINAL TOTAL</span>
+                <!-- <span class="co-currency-tag">INR (All taxes incl.)</span> -->
+              </div>
+              <strong class="co-total-amount" data-value="<%= totalAmount %>">₹<%= Number(totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></strong>
+            </div>
+
+            <div class="co-savings-banner" id="co-savings-banner" hidden>
+              <span class="material-symbols-outlined">savings</span>
+              <span>You are saving <strong id="co-savings-text">₹0.00</strong> on this order!</span>
+            </div>
+          </div>
+
+          <!-- Primary CTA Button -->
+          <button type="button" class="btn btn-primary co-pay-now-btn" id="pay-now-btn">
+            <span class="btn-inner">
+              <span class="material-symbols-outlined co-lock-icon">lock</span>
+              <span id="pay-btn-label">PROCEED TO PAY ₹<%= Number(totalAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
+              <span class="material-symbols-outlined co-arrow-icon">arrow_forward</span>
+            </span>
+          </button>
+
+          <!-- Safe checkout badges -->
+          <div class="co-trust-list">
+            <div class="co-trust-item">
+              <span class="material-symbols-outlined">verified_user</span>
+              <span>100% Secure Payment Guarantee</span>
+            </div>
+            <div class="co-trust-item">
+              <span class="material-symbols-outlined">restart_alt</span>
+              <span>7-Day Replacement for Damaged Items</span>
+            </div>
+            <div class="co-trust-item">
+              <span class="material-symbols-outlined">workspace_premium</span>
+              <span>Official Manufacturer Warranty</span>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- Trust Badges Strip (Same as mainCart) -->
+  <section class="cart-badges-section">
+    <div class="cart-badges">
+      <div class="cart-badge">
+        <span class="material-symbols-outlined">local_shipping</span>
+        <span>FREE EXPRESS SHIPPING</span>
+      </div>
+      <div class="cart-badge">
+        <span class="material-symbols-outlined">inventory_2</span>
+        <span>SECURE SHOCKPROOF PACKAGING</span>
+      </div>
+      <div class="cart-badge">
+        <span class="material-symbols-outlined">verified</span>
+        <span>FACTORY TUNED & INSPECTED</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= COUPON DRAWER ================= -->
+<div class="co-coupon-drawer-overlay" id="coupon-drawer-overlay" aria-hidden="true">
+  <aside
+    class="co-coupon-drawer"
+    id="coupon-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="coupon-drawer-title"
+    tabindex="-1"
+  >
+    <div class="co-coupon-drawer-header">
+      <div>
+        <span class="co-coupon-drawer-eyebrow">EXCLUSIVE OFFERS</span>
+        <h2 class="co-coupon-drawer-title" id="coupon-drawer-title">Available coupons</h2>
+      </div>
+      <button type="button" class="co-coupon-drawer-close" id="close-coupon-drawer" aria-label="Close coupons">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <p class="co-coupon-drawer-hint">Select an offer to add its code to the promo field.</p>
+
+    <div class="co-coupon-list" id="coupon-list">
+      <% if (eligibleCoupon.length) { %>
+        <% eligibleCoupon.forEach(coupon => { %>
+        <div
+          class="co-coupon-offer"
+          data-code="<%= coupon.couponCode %>"
+          data-discount-type="<%= coupon.discountType %>"
+          data-discount-value="<%= coupon.discountValue %>"
+          data-min-order="<%= coupon.minOrderLimit %>"
+          data-max-order="<%= coupon.maxOrderLimit %>"
+        >
+          <div class="co-coupon-offer-left">
+            <strong class="co-coupon-code"><%= coupon.couponCode %></strong>
+            <p class="co-coupon-desc">
+    <%= coupon.discountType === "percentage"
+        ? `${coupon.discountValue}% off`
+        : `₹${Number(coupon.discountValue).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })} off` %>
+
+    <% if (coupon.minOrderLimit > 0) { %>
+        on orders above ₹<%= Number(coupon.minOrderLimit).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }) %>
+    <% } %>
+</p>
+          </div>
+          <button type="button" class="co-coupon-use-btn">SELECT</button>
+        </div>
+        <% }) %>
+      <% } else { %>
+        <p class="co-coupon-empty">No coupons are available for this order right now.</p>
+      <% } %>
+    </div>
+  </aside>
+</div>
+
+<!-- ================= ADDRESS MODAL (ADD / EDIT) ================= -->
+<div class="co-modal-overlay" id="addressModalOverlay">
+  <div class="co-modal-box glass-card">
+    <div class="co-modal-header">
+      <div class="co-modal-title-wrap">
+        <span class="material-symbols-outlined co-modal-icon">home_pin</span>
+        <h2 class="co-modal-title" id="addressModalTitle">ADD DELIVERY ADDRESS</h2>
+      </div>
+      <button type="button" class="co-modal-close" id="addressModalCloseBtn" aria-label="Close modal">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form id="addressForm" class="co-modal-form">
+      <input type="hidden" id="addressId" value="">
+      <p class="co-modal-error" id="addressModalError" hidden></p>
+
+      <div class="co-modal-grid">
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="addrFullName">Recipient Full Name <span class="co-req">*</span></label>
+          <input type="text" id="addrFullName" class="co-input" placeholder="e.g. Alex Mercer" >
+          <span class="field-error-msg" id="err-addrFullName"></span>
+        </div>
+
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="addrPhone">10-Digit Mobile Phone <span class="co-req">*</span></label>
+          <input type="tel" id="addrPhone" class="co-input" placeholder="e.g. 9876543210" maxlength="10">
+          <span class="field-error-msg" id="err-addrPhone"></span>
+        </div>
+
+        <div class="co-form-group co-col-full">
+          <label class="co-label" for="addrLine1">Address / Street / Apartment / Landmark <span class="co-req">*</span></label>
+          <input type="text" id="addrLine1" class="co-input" placeholder="House No., Building Name, Street" >
+          <span class="field-error-msg" id="err-addrLine1"></span>
+        </div>
+
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="district">District / Region <span class="co-req">*</span></label>
+          <input type="text" id="district" class="co-input" placeholder="e.g. Bengaluru Urban" >
+          <span class="field-error-msg" id="err-district"></span>
+        </div>
+
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="addrCity">City / Town <span class="co-req">*</span></label>
+          <input type="text" id="addrCity" class="co-input" placeholder="e.g. Bengaluru" >
+          <span class="field-error-msg" id="err-addrCity"></span>
+        </div>
+
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="addrState">State <span class="co-req">*</span></label>
+          <input type="text" id="addrState" class="co-input" placeholder="e.g. Karnataka" >
+          <span class="field-error-msg" id="err-addrState"></span>
+        </div>
+
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="addrPincode">6-Digit Pincode <span class="co-req">*</span></label>
+          <input type="text" id="addrPincode" class="co-input" placeholder="e.g. 560001" maxlength="6" >
+          <span class="field-error-msg" id="err-addrPincode"></span>
+        </div>
+
+        <div class="co-form-group co-col-half">
+          <label class="co-label" for="addrLabel">Address Type</label>
+          <select id="addrLabel" class="co-input co-select">
+            <option value="HOME">Home (All-day delivery)</option>
+            <option value="WORK">Work / Office (9 AM – 6 PM)</option>
+            <option value="OTHER">Other / Track</option>
+          </select>
+        </div>
+
+        <div class="co-form-group co-col-half co-align-center">
+          <label class="co-checkbox-label">
+            <input type="checkbox" id="addrIsDefault" checked>
+            <span class="co-checkbox-custom"></span>
+            <span class="co-checkbox-text">Set as Default Delivery Address</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="co-modal-actions">
+        <button type="button" class="btn-co-cancel" id="addressModalCancelBtn">CANCEL</button>
+        <button type="submit" class="btn btn-primary co-btn-modal-save" id="addressModalSaveBtn">
+          <span class="btn-inner">SAVE & DELIVER HERE</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Footer (Consistent across all pages) -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">OG_CARS</div>
+      <p class="footer-desc">
+        Engineering precision instruments for the world's most demanding RC pilots and racers.
+      </p>
+    </div>
+    <div class="footer-links">
+      <a class="footer-link" href="#">Privacy Policy</a>
+      <a class="footer-link" href="#">Terms of Service</a>
+      <a class="footer-link" href="#">Shipping Info</a>
+      <a class="footer-link" href="#">Track Order</a>
+    </div>
+    <div class="footer-social">
+      <div class="social-btn" aria-label="Share">
+        <span class="material-symbols-outlined">share</span>
+      </div>
+      <div class="social-btn" aria-label="Contact">
+        <span class="material-symbols-outlined">alternate_email</span>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 OG_CARS PRECISION RC. ALL RIGHTS RESERVED.</p>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script src="/js/user/toast.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="/js/user/cartCount.js"></script>
+<script src="/js/user/checkout.js"></script>
+</body>
+</html>
