@@ -1,6 +1,6 @@
-import { getSuccessOrderPage } from "../controllers/user/order";
-import { couponModal } from "../models/coupon";
-import { orderModel } from "../models/order";
+import { getSuccessOrderPage } from "../controllers/user/order.js";
+import { couponModal } from "../models/coupon.js";
+import { orderModel } from "../models/order.js";
 
 
 export const updateTotalAmount = async (orderId, userId) => {

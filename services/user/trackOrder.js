@@ -17,7 +17,7 @@ export const cancelItemTrackOrderService = async (quantity, cancelId, orderId, i
             discountAmount = order.items.reduce((total, item) => {
                 total += item.price
                 return total
-            }, 10) * usedCoupon.discountValue / 100;
+            }, 0) * usedCoupon.discountValue / 100;
 
             canceledPrice = canceledPrice - discountAmount * quantity;
         }else if(usedCoupon.discountType === "fixed"){
@@ -86,7 +86,7 @@ export const cancelAllitemsService = async (orderId, userId) => {
             }
         });
 
-        // await walletTransactionSuccessService(userId,order.totalAmount, orderId, "Canceled Order")
+        await walletTransactionSuccessService(userId, order.totalAmount, orderId, `Refund for cancelled order ${orderId}`, "CREDIT");
     }
 
     for(let product of order.items){

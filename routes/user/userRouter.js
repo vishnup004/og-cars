@@ -151,7 +151,9 @@ router.get("/user/order/invoice/:id", isAuth, downloadInvoice);
 
 router.post("/user/checkout/verify-payment", isAuth, verifyRazorpayPayment);
 
-router.get("/user/wellet", isAuth, getWallet)
+router.get("/user/wellet", isAuth, getWallet);
+router.get("/user/wallet", isAuth, getWallet);
+router.get("/wallet", isAuth, (req, res) => res.redirect("/user/wallet"));
 router.post("/user/wallet/topup/create-order", isAuth, topUpWallet)
 router.post("/user/wallet/topup/verify", isAuth, verifyTopup);
 router.post("/user/wallet/topup/failed", isAuth, failedTopup)

@@ -185,58 +185,23 @@ export const markReturnRefundedController = async (req, res) => {
             ? await couponModal.findOne({ couponCode: order.coupon }).lean()
             : null;
         const returnItemsPrice = calculateReturnAmounts(order, usedCoupon).totalAmount;
-        if (order.paymentMethod === "wallet") {
-            const wallet = await walletModel.findOneAndUpdate(
-                { userId: order.userId, status: "ACTIVE" },
-                { $inc: { balance: returnItemsPrice } },
-                { returnDocument: "after" }
-            );
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Customer wallet not found."
-                });
-            }
 
-            await walletTransactionModel.create({
-                userId: order.userId,
-                walletId: wallet._id,
-                orderId: order._id,
-                transactionId: `RETURN-REFUND-${order.orderId}`,
-                description: `Refund for order ${order.orderId}`,
-                type: "CREDIT",
-                amount: returnItemsPrice,
-                status: "SUCCESS"
-            });
+        const wallet = await walletModel.findOneAndUpdate(
+            { userId: order.userId },
+            { $inc: { balance: returnItemsPrice }, $setOnInsert: { status: "ACTIVE" } },
+            { upsert: true, returnDocument: "after" }
+        );
 
-            
-        } else if (order.paymentMethod === "razorpay") {
-            if (!order.razorpayPaymentId) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Razorpay payment id is missing."
-                });
-            };
-
-            const wallet = await walletModel.findOneAndUpdate({
-                userId : order.userId,
-            }, {
-                $inc : {
-                    balance : returnItemsPrice
-                }
-            });
-
-            await walletTransactionModel.create({
-                userId : order.userId,
-                walletId : wallet._id,
-                orderId : order._id,
-                transactionId : `RETURN-REFUND-${order.orderId}`,
-                description : `Refund for order ${order.orderId}`,
-                type : "CREDIT",
-                amount : returnItemsPrice,
-                status : 'SUCCESS'
-            })
-        }
+        await walletTransactionModel.create({
+            userId: order.userId,
+            walletId: wallet._id,
+            orderId: order._id,
+            transactionId: `RETURN-REFUND-${order.orderId}-${Date.now()}`,
+            description: `Refund for return of order ${order.orderId}`,
+            type: "CREDIT",
+            amount: returnItemsPrice,
+            status: "SUCCESS"
+        });
 
         for (const item of order.returnRequest.items || []) {
             const orderItem = order.items.find(
@@ -280,8 +245,8 @@ export const markReturnRefundedController = async (req, res) => {
         return res.json({
             success: true,
             message: "Refund processed successfully.",
-            status: order.returnRequest.status,
-            paymentStatus: order.paymentStatus
+            status: updatedOrder?.returnRequest?.status || "REFUNDED",
+            paymentStatus: updatedOrder?.paymentStatus || "REFUNDED"
         });
     } catch (error) {
         console.error("Return refund failed:", error);

@@ -5,4 +5,11 @@ export const adminLogin = async (req, res) => {
         req.session.adminAuth = email;
         return res.redirect("/admin/home");
     }
-}
+
+    return res.redirect("/admin/login");
+};
+
+export const adminLogout = async (req, res) => {
+    delete req.session.adminAuth;
+    return res.redirect("/admin/login");
+};

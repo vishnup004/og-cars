@@ -7,7 +7,11 @@ import { couponModal } from "../../models/coupon.js";
 import { walletModel } from "../../models/wallet.js";
 
 export const getCheckoutPage = async (req, res) => {
-    const cart = await cartModel.findOne({userId : req.session.user.id})
+    const cart = await cartModel.findOne({userId : req.session.user.id});
+    if (!cart || !cart.items || cart.items.length === 0) {
+        return res.redirect("/mainCart");
+    }
+
     const coupons = await couponModal.find({status : "active", $expr : {$lt : ["$couponUsedCount", "$usageLimit"]}, couponType : "general"});
     let eligibleCoupon = [];
 
@@ -43,8 +47,11 @@ export const getCheckoutPage = async (req, res) => {
 
     totalAmount = totalAmount + tax;
 
-    let walletBalance = await walletModel.findOne({userId : req.session.user.id})
-    walletBalance = walletBalance.balance
+    let wallet = await walletModel.findOne({userId : req.session.user.id});
+    if (!wallet) {
+        wallet = await walletModel.create({ userId: req.session.user.id, balance: 0, status: "ACTIVE" });
+    }
+    const walletBalance = wallet ? wallet.balance : 0;
 
     return res.render("user/checkout" , {
         product : cart,

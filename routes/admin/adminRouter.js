@@ -1,6 +1,6 @@
 import express from "express";
 const router = express.Router();
-import { adminLogin } from "../../controllers/admin/adminAuthController.js";
+import { adminLogin, adminLogout } from "../../controllers/admin/adminAuthController.js";
 import { usersManage, blockUser, unblockUser} from "../../controllers/admin/manageUser.js";
 import { isAdminAuth, isAdminLogin } from "../../middleware/adminMiddleware.js";
 import { getCategoryPage, addNewCategory, editNewCategory, deleteCategory, list, unlist, searchCategory, filterCategory } from "../../controllers/admin/category.js";
@@ -18,6 +18,8 @@ import { getSalesReportPage, getSalesReportData } from "../../controllers/admin/
 
 router.get("/admin/login", isAdminLogin, (req, res) => res.render("admin/loginAdmin"))
 router.post("/admin/login",isAdminLogin, adminLogin)
+router.get("/admin/logout", adminLogout);
+router.post("/admin/logout", adminLogout);
 router.get("/admin/user", isAdminAuth, usersManage);
 router.patch("/admin/user/block/:id",isAdminAuth, blockUser);
 router.patch("/admin/user/unblock/:id", isAdminAuth, unblockUser);

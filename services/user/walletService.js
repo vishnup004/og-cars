@@ -12,9 +12,12 @@ export const addAmountToWalletService = async (amount, userId) => {
     },{$upsert : true});
 }
 
-export const walletTransactionSuccessService = async (userId, amount, orderId, description) => {
-    const wallet = await walletModel.findOne({userId});
-    const transactionId = orderId
+export const walletTransactionSuccessService = async (userId, amount, orderId, description, type = "DEBIT") => {
+    let wallet = await walletModel.findOne({userId});
+    if (!wallet) {
+        wallet = await walletModel.create({ userId, balance: 0, status: "ACTIVE" });
+    }
+    const transactionId = `${type === "CREDIT" ? "REFUND-" : ""}${orderId}-${Date.now()}`;
 
     const result = await walletTransactionModel.create({
         userId,
@@ -22,7 +25,7 @@ export const walletTransactionSuccessService = async (userId, amount, orderId, d
         walletId : wallet._id,
         description,
         orderId,
-        type : "DEBIT",
+        type,
         amount,
         status : "SUCCESS"
     });

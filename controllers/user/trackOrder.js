@@ -61,19 +61,22 @@ export const cancelItemTrackOrder = async (req, res) => {
 
     let order = await orderModel.findOne({userId : req.session.user.id, "items._id" : cancelId});
 
-    const orderId = order.orderId;
-
-    const item = order.items.find(item => item._id.toString() === cancelId);
-
     if(!order) {
         return res.status(404).json({ success: false, message: "Order not found." });
+    }
+
+    const orderId = order.orderId;
+    const item = order.items.find(item => item._id.toString() === cancelId);
+
+    if(!item) {
+        return res.status(404).json({ success: false, message: "Item not found in order." });
     }
     
     await cancelItemTrackOrderService(quantity, cancelId, orderId, item, reason);
 
     order = await orderModel.findOne({ userId : req.session.user.id, orderId : orderId });
-    const totalAmout = order.totalAmount;
-    const paymentMethod = order.paymentMethod
+    const totalAmout = order ? order.totalAmount : 0;
+    const paymentMethod = order ? order.paymentMethod : "cod";
     const allGone = !order || order.items.length === 0 || order.items.every(i => i.quantity === 0);
 
     if (allGone) {
@@ -81,25 +84,25 @@ export const cancelItemTrackOrder = async (req, res) => {
     }
 
     if(paymentMethod === "razorpay" || paymentMethod === "wallet"){
-        const result = await walletModel.findOneAndUpdate({userId : req.session.user.id}, {
-            $inc : {
-                balance : item.price * quantity
-            }
-        });
+        const refundAmt = item.price * quantity;
+        const result = await walletModel.findOneAndUpdate(
+            { userId : req.session.user.id },
+            { $inc : { balance : refundAmt } },
+            { new: true, upsert: true }
+        );
 
-        result ? await walletTransactionModel.findOneAndUpdate({
-             userId : req.session.user.id,
-             orderId : order.orderId, 
-             walletId : result._id
-            }, {
-            $set : {
-                transactionId : order.orderId,
-                description : "CANCEL ITEM REFUND",
+        if (result) {
+            await walletTransactionModel.create({
+                userId : req.session.user.id,
+                orderId : order._id, 
+                walletId : result._id,
+                transactionId : `CANCEL-${order.orderId}-${Date.now()}`,
+                description : `Refund for cancelled item in order ${order.orderId}`,
                 type : "CREDIT",
-                amount : item.price * item.quantity,
+                amount : refundAmt,
                 status : "SUCCESS"
-            }
-        }) : null;
+            });
+        }
     } 
 
     req.flash("success", "Your cancel request is confirmed.")

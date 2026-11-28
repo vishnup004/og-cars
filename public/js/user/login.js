@@ -78,24 +78,3 @@ function handleGoogleLogin(){
 function handleClose(){
   window.location.href = '/';
 }
-// --- Validation ---
-function validateUsername(value){
-  const v = value.trim();
-  if (!v) return 'Please enter your email';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Please enter a valid email address';
-  return null;
-}
-
-function validatePassword(value){
-  if (!value.trim()) return 'Please enter your password';
-
-  if (value.length < 8) return 'Password must be at least 8 characters';
-  if (value.length > 64) return 'Password must be less than 64 characters';
-  if (!/[a-z]/.test(value)) return 'Password must include a lowercase letter';
-  if (!/[A-Z]/.test(value)) return 'Password must include an uppercase letter';
-  if (!/[0-9]/.test(value)) return 'Password must include a number';
-  if (!/[^A-Za-z0-9]/.test(value)) return 'Password must include a special character';
-  if (/\s/.test(value)) return 'Password must not contain spaces';
-
-  return null;
-}
