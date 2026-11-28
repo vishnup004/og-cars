@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OG_CARS — My Wallet</title>
+
+    <!-- Google Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+    <!-- Stylesheets: profile.css provides common account sidebar, wallet.css provides wallet UI -->
+    <link rel="stylesheet" href="/css/user/profile.css">
+    <link rel="stylesheet" href="/css/user/wallet.css">
+    <link rel="stylesheet" href="/css/user/common-ui.css">
+    <link rel="stylesheet" href="/css/user/toast.css">
+</head>
+<body>
+
+<div class="dashboard">
+
+    <!-- =====================================================
+         SIDEBAR (Exact match to account profile/address pages)
+    ====================================================== -->
+    <aside class="sidebar">
+
+        <a href="/home" class="back-link">
+            <svg viewBox="0 0 24 24">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            BACK TO DASHBOARD
+        </a>
+
+        <nav class="side-nav">
+
+            <a href="/profile" class="nav-item" data-panel="profile">
+                <span class="nav-bar"></span>
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
+                </svg>
+                USER PROFILE
+            </a>
+
+            <a href="/change-password" class="nav-item" data-panel="password">
+                <span class="nav-bar"></span>
+                <svg viewBox="0 0 24 24">
+                    <circle cx="8" cy="15" r="4"/>
+                    <path d="M10.5 12.5L20 3M20 3v5M20 3h-5"/>
+                </svg>
+                CHANGE PASSWORD
+            </a>
+
+            <a href="/address" class="nav-item" data-panel="address">
+                <span class="nav-bar"></span>
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/>
+                    <circle cx="12" cy="10" r="2.5"/>
+                </svg>
+                USER ADDRESS
+            </a>
+
+            <a href="/user/order" class="nav-item" data-panel="orders">
+                <span class="nav-bar"></span>
+                <svg viewBox="0 0 24 24">
+                    <rect x="3" y="7" width="18" height="14" rx="2"/>
+                    <path d="M8 7V5a4 4 0 0 1 8 0v2"/>
+                </svg>
+                VIEW ORDERS
+            </a>
+
+            <a href="/wishlist" class="nav-item" data-panel="watchlist">
+                <span class="nav-bar nav-bar-pink"></span>
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 21s-7.5-4.9-10-9.3C.4 8.3 2 4.5 5.7 4c2-.3 3.9.7 6.3 3.2C14.4 4.7 16.3 3.7 18.3 4c3.7.5 5.3 4.3 3.7 7.7C19.5 16.1 12 21 12 21z"/>
+                </svg>
+                WATCHLIST
+            </a>
+
+            <a href="#" class="nav-item active" data-panel="wallet">
+                <span class="nav-bar"></span>
+                <svg viewBox="0 0 24 24">
+                    <rect x="2" y="6" width="20" height="14" rx="2"/>
+                    <path d="M2 10h20M17 15h1"/>
+                </svg>
+                WALLET
+            </a>
+
+            <a href="/refer-earn" class="nav-item" data-panel="referral">
+                <span class="nav-bar"></span>
+                <svg viewBox="0 0 24 24">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    <circle cx="19" cy="8" r="2"/>
+                </svg>
+                REFER & EARN
+            </a>
+
+            <a href="#" class="nav-item" id="logoutBtn" data-panel="logout">
+                <svg viewBox="0 0 24 24">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <path d="M16 17l5-5-5-5"/>
+                    <path d="M21 12H9"/>
+                </svg>
+                LOGOUT
+            </a>
+
+        </nav>
+
+    </aside>
+
+    <!-- =====================================================
+         MAIN WALLET CONTENT
+    ====================================================== -->
+    <main class="panel wallet-main-panel">
+        <h1 class="panel-title">MY WALLET</h1>
+        <div class="panel-divider"></div>
+
+        <p class="wallet-subtitle">Manage your balance, view transaction history, and top up your account.</p>
+
+        <!-- CARD 1: AVAILABLE BALANCE -->
+        <div class="wallet-card balance-card">
+            <div class="balance-left">
+                <span class="balance-label">AVAILABLE BALANCE</span>
+                <div class="balance-amount-row">
+                    <span class="balance-currency">₹</span>
+                    <span class="balance-value" id="walletBalanceDisplay"><%= Number(wallet.balance).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+}) %></span>
+                    <span class="currency-tag">INR</span>
+                </div>
+                <button type="button" class="btn-add-money" id="openAddMoneyBtn">
+                    <span class="material-symbols-outlined add-icon">add_circle</span>
+                    <span>Add Money</span>
+                </button>
+            </div>
+
+            <!-- Watermark Wallet Outline -->
+            <div class="balance-watermark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+                    <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+                    <circle cx="18" cy="14" r="1"></circle>
+                </svg>
+            </div>
+        </div>
+
+        <!-- CARD 2: TRANSACTION HISTORY -->
+        <div class="wallet-card history-card">
+            
+            <div class="history-header">
+                <div class="history-title-wrap">
+                    <span class="material-symbols-outlined history-clock-icon">history</span>
+                    <h2 class="history-title">Transaction History</h2>
+                </div>
+
+                <!-- Filter Protocol -->
+                <div class="filter-protocol-container">
+                    <button type="button" class="btn-filter-protocol" id="filterProtocolBtn" aria-haspopup="true" aria-expanded="false">
+                        <span>FILTER PROTOCOL</span>
+                        <span class="material-symbols-outlined filter-chevron">expand_more</span>
+                    </button>
+
+                    <div class="filter-dropdown-menu" id="filterDropdownMenu">
+                        <button type="button" class="filter-item active" data-filter="all">All Transactions</button>
+                        <button type="button" class="filter-item" data-filter="credit">Credits (+)</button>
+                        <button type="button" class="filter-item" data-filter="debit">Debits (-)</button>
+                        <button type="button" class="filter-item" data-filter="topup">Wallet Top-Up</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="table-responsive">
+                <table class="wallet-table">
+                    <thead>
+                        <tr>
+                            <th>DATE & TIME</th>
+                            <th>TRANSACTION ID</th>
+                            <th>DESCRIPTION</th>
+                            <th>STATUS</th>
+                            <th class="col-amount">AMOUNT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionTableBody">
+                    <% if (walletTransaction.length === 0) { %>
+                        <tr id="txEmptyRow">
+                            <td colspan="5" class="tx-empty-state">No wallet transactions yet.</td>
+                        </tr>
+                    <% } %>
+                    <% walletTransaction.forEach(transaction => {
+                        const transactionType = transaction.type.toLowerCase();
+                        const isTopup = transaction.description && transaction.description.toLowerCase().includes("top-up");
+                        const statusClass = transaction.status === "FAILED"
+                            ? "status-failed"
+                            : transaction.status === "PENDING"
+                                ? "status-pending"
+                                : "status-success";
+                        const amountClass = transaction.status === "FAILED"
+                            ? "amount-failed"
+                            : transactionType === "debit"
+                                ? "amount-debit"
+                                : "amount-credit";
+                    %>
+                        <tr class="tx-row" data-type="<%= transactionType %><%= isTopup ? ' topup' : '' %>">
+                            <td class="cell-datetime">
+                                <span class="tx-date"><%= new Date(transaction.createdAt).toLocaleString("en-IN", {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    hour12: true,
+                                    timeZone: "Asia/Kolkata"
+                                }) %></span>
+                            </td>
+                            <td class="cell-txid">
+                                <code><%= transaction.transactionId %></code>
+                            </td>
+                            <td class="cell-desc"><%= transaction.description || "Wallet transaction" %></td>
+                            <td class="cell-status">
+                                <span class="status-pill <%= statusClass %>"><%= transaction.status %></span>
+                            </td>
+                            <td class="cell-amount <%= amountClass %>">
+    ₹<%= Number(transaction.amount).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }) %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- =====================================================
+     ADD MONEY MODAL
+====================================================== -->
+<div class="wallet-modal-backdrop" id="addMoneyModal" aria-hidden="true">
+    <div class="wallet-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+            <h3 class="modal-title" id="modalTitle">Top Up Wallet</h3>
+            <button type="button" class="modal-close-btn" id="closeAddMoneyBtn" aria-label="Close modal">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <p class="modal-desc">Add funds instantly to your OG_CARS wallet for fast, one-click checkout.</p>
+            
+            <div class="amount-input-group">
+                <span class="input-currency-prefix">₹</span>
+                <input type="number" id="topupAmountInput" class="topup-input" placeholder="0.00" min="100" max="100000" step="50">
+            </div>
+
+            <!-- Quick Amount Chips -->
+            <div class="quick-chips-row">
+                <button type="button" class="quick-chip" data-amount="500">+ ₹500</button>
+                <button type="button" class="quick-chip" data-amount="1000">+ ₹1,000</button>
+                <button type="button" class="quick-chip" data-amount="2000">+ ₹2,000</button>
+                <button type="button" class="quick-chip" data-amount="5000">+ ₹5,000</button>
+            </div>
+
+            <div class="modal-security-note">
+                <span class="material-symbols-outlined shield-icon">verified_user</span>
+                <span>Secured with 256-bit encryption. Instant credit to your balance.</span>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn-modal-cancel" id="cancelAddMoneyBtn">Cancel</button>
+            <button type="button" class="btn-modal-confirm" id="confirmAddMoneyBtn">Proceed to Pay</button>
+        </div>
+    </div>
+</div>
+
+<!-- =====================================================
+     LOGOUT CONFIRM MODAL (Standard across account pages)
+====================================================== -->
+<div class="modal-overlay" id="logoutModalOverlay">
+    <div class="modal-box modal-danger" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+        <div class="modal-header">
+            <h2 id="logoutModalTitle">LOGOUT</h2>
+            <button type="button" class="modal-close" id="logoutModalCloseBtn" aria-label="Close">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <p class="modal-danger-text">
+            Are you sure you want to logout from your account?
+        </p>
+        <form id="logoutForm" action="/logout" method="POST">
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="logoutModalCancelBtn">CANCEL</button>
+                <button type="submit" class="btn-save btn-delete-confirm">LOGOUT</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script src="/js/user/toast.js"></script>
+<script src="/js/user/wallet.js"></script>
+</body>
+</html>
