@@ -10,9 +10,9 @@
     --btn-blue: #3b78e7;
     --btn-blue-hover: #2f66cc;
   }
-
+ 
   *{ box-sizing: border-box; }
-
+ 
   body{
     margin:0;
     min-height:100vh;
@@ -22,7 +22,7 @@
     background:var(--bg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
-
+ 
   .modal{
     position:relative;
     width:340px;
@@ -32,88 +32,81 @@
     padding:28px 26px 24px;
     box-shadow: 0 20px 60px rgba(0,0,0,0.5);
   }
-
+ 
+  .close-btn{
+    position:absolute;
+    top:16px;
+    right:16px;
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    font-size:18px;
+    cursor:pointer;
+    line-height:1;
+    padding:4px;
+  }
+  .close-btn:hover{ color:var(--text); }
+ 
   h1{
     margin:0 0 8px;
     font-size:26px;
     font-weight:700;
     color:var(--text);
   }
-
+ 
   .subtitle{
     margin:0 0 20px;
     font-size:13px;
-    line-height:1.5;
     color:var(--text-dim);
+    line-height:1.5;
   }
-
+  .subtitle a{
+    color:var(--link);
+    text-decoration:none;
+  }
+  .subtitle a:hover{ text-decoration:underline; }
+ 
   form{
     display:flex;
     flex-direction:column;
   }
-
+ 
   label{
     font-size:13px;
     color:var(--text-dim);
     margin-bottom:6px;
     display:block;
   }
-
+ 
   .field{
-    margin-bottom:14px;
+    margin-bottom:6px;
   }
-
-  /* OTP boxes */
-  .otp-input-wrap{
+ 
+  .otp-inputs{
     display:flex;
     gap:8px;
     justify-content:space-between;
   }
-
+ 
   .otp-box{
-    width:42px;
-    height:48px;
-    text-align:center;
+    width:100%;
+    aspect-ratio:1/1;
     background:transparent;
     border:1px solid var(--border);
     border-radius:8px;
+    text-align:center;
     color:var(--text);
     font-size:18px;
     font-weight:600;
     outline:none;
-    transition: border-color .15s ease, background .15s ease;
-    -moz-appearance: textfield;
+    transition: border-color .15s ease;
   }
-  .otp-box::-webkit-outer-spin-button,
-  .otp-box::-webkit-inner-spin-button{
-    -webkit-appearance:none;
-    margin:0;
-  }
-  .otp-box::placeholder{ color:#5b5f6b; }
   .otp-box:focus{ border-color: var(--link); }
-  .otp-box:disabled{
-    opacity:0.5;
-    cursor:not-allowed;
-  }
-
+ 
   .field.has-error .otp-box{
     border-color: var(--border-error);
   }
-
-  input{
-    width:100%;
-    background:transparent;
-    border:1px solid var(--border);
-    border-radius:8px;
-    padding:11px 12px;
-    color:var(--text);
-    font-size:14px;
-    outline:none;
-    transition: border-color .15s ease;
-  }
-  input::placeholder{ color:#5b5f6b; }
-  input:focus{ border-color: var(--link); }
-
+ 
   .error-msg{
     display:none;
     margin-top:6px;
@@ -121,8 +114,16 @@
     color:var(--error);
   }
   .field.has-error .error-msg{ display:block; }
-
-  .recovery-btn{
+ 
+  .timer{
+    margin:14px 0 16px;
+    font-size:12px;
+    color:var(--text-dim);
+    text-align:center;
+  }
+  .timer.expired{ color:var(--error); }
+ 
+  .signup-btn{
     width:100%;
     background:var(--btn-blue);
     border:none;
@@ -134,58 +135,9 @@
     cursor:pointer;
     transition: background .15s ease;
   }
-  .recovery-btn:hover{ background:var(--btn-blue-hover); }
-  .recovery-btn:disabled{ opacity:0.7; cursor:not-allowed; }
-
-  .otp-timer{
-    margin:10px 0 0;
-    font-size:12px;
-    color:var(--text-dim);
-    text-align:center;
-  }
-  .otp-timer.expiring{ color:var(--error); }
-
-  .resend-wrap{
-    margin:10px 0 0;
-    font-size:12px;
-    color:var(--text-dim);
-    text-align:center;
-  }
-
-  .resend-link{
-    background:none;
-    border:none;
-    padding:0;
-    margin-left:4px;
-    color:var(--link);
-    font-size:12px;
-    font-weight:600;
-    cursor:pointer;
-    text-decoration:none;
-  }
-  .resend-link:hover{ text-decoration:underline; }
-  .resend-link.is-disabled{
-    color:var(--text-dim);
-    cursor:not-allowed;
-    pointer-events:none;
-  }
-
-  .divider-line{
-    height:1px;
-    background:var(--border);
-    border:none;
-    margin:20px 0 16px;
-  }
-
-  .back-link{
-    display:block;
-    text-align:center;
-    font-size:13px;
-    color:var(--link);
-    text-decoration:none;
-  }
-  .back-link:hover{ text-decoration:underline; }
-
+  .signup-btn:hover{ background:var(--btn-blue-hover); }
+  .signup-btn:disabled{ opacity:0.7; cursor:not-allowed; }
+ 
   .auth-status{
     margin-top:12px;
     font-size:12px;
@@ -195,36 +147,3 @@
   }
   .auth-status.active{ color:var(--link); }
   .auth-status.error{ color:var(--error); }
-  .resend-link{
-    background:none;
-    border:none;
-    padding:0;
-    margin-left:4px;
-    color:var(--link);
-    font-size:12px;
-    font-weight:600;
-    cursor:pointer;
-    text-decoration:none;
-  }
-/* toast style */
-  .toast {
-  position: fixed;
-  top: 30px;
-  right: 30px;
-  background: #e53935;
-  color: white;
-  padding: 14px 22px;
-  border-radius: 8px;
-  font-size: 14px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-20px);
-  transition: all 0.3s ease;
-  z-index: 9999;
-}
-
-.toast.show {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
