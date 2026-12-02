@@ -101,6 +101,11 @@ function showStatus(message, type = 'error') {
   authStatus.className = `auth-status ${type}`;
 }
 
+if (sessionStorage.getItem('forgotPasswordVerificationSuccess') === 'true') {
+  sessionStorage.removeItem('forgotPasswordVerificationSuccess');
+  showStatus('Verification successful. You can now set a new password.', 'active');
+}
+
 // No fetch, no unconditional preventDefault(): if validation passes, the
 // form submits natively to whatever action/method is set on <form id="resetForm">
 // (here: POST to /reset-password/:token with a hidden _method=PUT field).

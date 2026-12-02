@@ -4,11 +4,11 @@ const userSchema = new mongoose.Schema(
 {
     name : {
         type : String,
-        require : true,
+        required : true,
     },
     email : {
         type : String, 
-        require : true,
+        required : true,
         unique : true,
     },
     password : {
@@ -27,14 +27,28 @@ const userSchema = new mongoose.Schema(
         default : null,
         trim : true,
     },
+    profileImage : {
+        type : String,
+        default : null,
+    },
     status : {
         type : String,
-        enaum : ["active" , "blocked"],
+        enum : ["active" , "blocked"],
         default : "active",
+    },
+
+    refferCode : {
+        type : String,
+        unique : true,
+        required : true,
+    },
+
+    refferCount : {
+        type : Number,
+        default : 0
     }
 },{
     timestamps : true
 }
 );
-let userModel = mongoose.model("User", userSchema)
-export default userModel;
+export const userModel = mongoose.model("User", userSchema)

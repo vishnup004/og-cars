@@ -27,6 +27,18 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---------- Helpers ----------
   const formatINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
+  function getItemPrice(item) {
+    const regularPrice = Number(item.price);
+    const discountPrice = Number(item.discountPrice);
+    return item.offerStatus === "active"
+      && item.discountPrice != null
+      && Number.isFinite(discountPrice)
+      && discountPrice >= 0
+      && discountPrice < regularPrice
+      ? discountPrice
+      : regularPrice;
+  }
+
   const escapeHTML = (str = "") =>
     String(str).replace(/[&<>"']/g, (c) => ({
       "&": "&amp;",
@@ -91,6 +103,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const row = document.createElement("div");
       row.className = "cart-row";
       row.dataset.id = item._id;
+      const itemPrice = getItemPrice(item);
+      const oldPrice = itemPrice < Number(item.price) ? item.price : null;
 
       row.innerHTML = `
         <div class="cart-product">
@@ -106,7 +120,8 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         <div class="cart-price">
-          ${formatINR(item.price)}
+          ${oldPrice != null ? `<span class="cart-old-price">${formatINR(oldPrice)}</span>` : ""}
+          ${formatINR(itemPrice)}
         </div>
 
         <div class="qty-wrap">
@@ -123,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
   </div>
         </div>
 
-        <div class="cart-line-total">${formatINR(item.price * item.quantity)}</div>
+        <div class="cart-line-total">${formatINR(itemPrice * Number(item.quantity))}</div>
 
         <button class="cart-remove" data-action="remove" aria-label="Remove ${escapeHTML(item.productName)} from cart">
           <span class="material-symbols-outlined">close</span>
@@ -142,7 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ---------- Totals ----------
   function updateSummary() {
-    const subtotal = cart.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0);
+    const subtotal = cart.reduce((sum, item) => sum + getItemPrice(item) * Number(item.quantity), 0);
     const shipping =
       subtotal === 0 || subtotal >= FREE_SHIPPING_ABOVE ? 0 : SHIPPING_FEE;
     const total = subtotal + shipping;
@@ -301,8 +316,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await res.json();
       products = data.products || [];
     } catch (err) {
-      console.warn("Suggestions API unavailable, using demo data:", err.message);
-      products = DEMO_SUGGESTIONS;
+      console.warn("Suggestions API unavailable:", err.message);
+      products = [];
     }
 
     // Skip anything already in the cart (compare against productId, not the line _id)

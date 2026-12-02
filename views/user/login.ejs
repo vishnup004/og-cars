@@ -132,7 +132,12 @@
       <div class="blocked-message">
         <%= blockedMsg%>
       </div>
-<% } %>
-    <script src="js/user/login.js"></script>
+    <% } %>
+    <% if (typeof message !== 'undefined' && message) { %>
+      <div class="blocked-message">
+        <%= message %>
+      </div>
+    <% } %>
+    <script src="/js/user/login.js"></script>
   </body>
 </html>

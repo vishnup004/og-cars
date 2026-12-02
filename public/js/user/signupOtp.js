@@ -212,8 +212,11 @@ form.addEventListener('submit', async (e) => {
     const data = await response.json();
 
     if(!data.success){
-      showToast(data.message || "Invalid Otp")
-      return 
+      showToast(data.message || "Invalid Otp");
+      isSubmitting = false;
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = 'Verify Code';
+      return;
     }
 
       window.location.href = data.redirect;

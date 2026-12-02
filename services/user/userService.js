@@ -1,119 +1,110 @@
 import bcrypt from "bcrypt";
-import userModel from "../../models/user.js";
-import transporter from "../../config/mail.js"
+import { userModel } from "../../models/user.js";
+import transporter from "../../config/mail.js";
 import { generateOtp } from "../../utils/otpGeneratore.js";
-//import Mail from "nodemailer/lib/mailer/index.js";
-
 
 export const validatingUser = async (userData) => {
-    //CHECKING USER EXISTS;
-    const existingUser = await userModel.findOne({email : userData.email});
-    
-    if(existingUser){
-        return {
-            success : false,
-            message : "Email already exists"
-        }
-    }; 
+    const existingUser = await userModel.findOne({ email: userData.email });
 
-    return {success : true}
+    if (existingUser) {
+        return {
+            success: false,
+            message: "Email already exists"
+        };
+    }
+
+    return { success: true };
 };
 
-export const savingUserOnDB = async (data) => {
-    console.log("arguement of savingUserDb data : ", data)
-    let hashedPass = await bcrypt.hash(data.password, 10)
-    let user = new userModel({
-        name : data.name,
-        email : data.email,
-        password : hashedPass,
+export const savingUserOnDB = async (data, refferCode) => {
+    const hashedPass = await bcrypt.hash(data.password, 10);
+    const user = new userModel({
+        name: data.name,
+        email: data.email,
+        password: hashedPass,
+        refferCode
     });
-    user.save(); 
+    await user.save();
     return user;
-}
+};
 
-
-export const sendOtpEmail = async (email) => {  //SENDER MAKEING OTP FUNCTION
-
+export const sendOtpEmail = async (email) => {
     const otp = generateOtp();
-    let info = await transporter.sendMail({
-        from : process.env.EMAIL,
-        to : email,
-        subject : "Email Varification",
+    await transporter.sendMail({
+        from: process.env.EMAIL,
+        to: email,
+        subject: "Email Verification",
         text: `Your verification code is ${otp}. It expires in 5 minutes.`
-    })
+    });
     return otp;
 };
 
-
 export const resetUserPassword = async (password, userId) => {
-    try{
-        let hashedPassword = await bcrypt.hash(password, 10);
+    try {
+        const hashedPassword = await bcrypt.hash(password, 10);
 
-        let user = await userModel.findOneAndUpdate(
-            {_id : userId}, 
-            { password : hashedPassword }
+        const user = await userModel.findOneAndUpdate(
+            { _id: userId },
+            { password: hashedPassword },
+            { returnDocument: "after" }
         );
-        
-        if(!user){
-            console.log("user not found")
-            return false;
-        }
-        console.log( `user exists in db : ${user}`)
-        return {
-            success : true,
-            message : "Password updated successfully"
-        }
-    }catch(error){
-        console.log(`this error comes from resetUserPassword function =: ${error}`)
-        return {
-            success : false,
-            message : "Internal error"
-        }
-    }
-    
-}
 
+        if (!user) {
+            return {
+                success: false,
+                message: "User not found"
+            };
+        }
+
+        return {
+            success: true,
+            message: "Password updated successfully"
+        };
+    } catch (error) {
+        console.log(`this error comes from resetUserPassword function =: ${error}`);
+        return {
+            success: false,
+            message: "Internal error"
+        };
+    }
+};
 
 export const checkingLoginCredential = async (email, password) => {
-    try{
-        let user = await userModel.findOne({email : email});
-        
-        if(!user){
-            console.log("user not found")
+    try {
+        const user = await userModel.findOne({ email });
+
+        if (!user) {
             return {
-                success : false,
-                message : "User not found"
-            }
+                success: false,
+                message: "User not found"
+            };
         }
-        if(!user.password) console.log("user password not found")
+
+        if (!user.password) {
+            return {
+                success: false,
+                message: "This account uses Google sign-in. Please continue with Google."
+            };
+        }
 
         const isTrue = await bcrypt.compare(password, user.password);
 
-        if(!isTrue){
+        if (!isTrue) {
             return {
-                success : false,
-                message : "Invalid credentil"
-            }
+                success: false,
+                message: "Invalid credentials"
+            };
         }
 
-        if(isTrue){
-            return {
-                success : true,
-                message : "Login success"
-            }
-        }
-
-    }catch(error){
-        console.log(`this error comes from checkingLoginCredential fun from service : ${error}`)
         return {
-            success : false,
-            message : "Internal error"
-        }
+            success: true,
+            message: "Login success"
+        };
+    } catch (error) {
+        console.log(`this error comes from checkingLoginCredential fun from service : ${error}`);
+        return {
+            success: false,
+            message: "Internal error"
+        };
     }
-}
-
-// export default {
-//     validatingAndStoring,
-//     sendOtpEmail,
-//     resetUserPassword
-// }
+};

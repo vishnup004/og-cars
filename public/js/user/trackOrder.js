@@ -582,7 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
         notice.hidden = false;
 
         setTimeout(() => {
-          window.location.href = data.redirectUrl || "/orders";
+          window.location.href = data.redirectUrl || "/user/order";
         }, 1000);
       } catch (error) {
         notice.textContent =

@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => toast.remove(), 250);
     }
   }
-  if (wishlistMessage) {
+  if (typeof wishlistMessage !== "undefined" && wishlistMessage) {
     showToast(wishlistMessage, "error");
   }
 

@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
           alert('Please select a valid image file.');
           return;
         }
-        const reader = new FileRea12der();
+        const reader = new FileReader();
         reader.onload = (e) => {
           avatarImg.src = e.target.result;
           avatarImg.hidden = false;

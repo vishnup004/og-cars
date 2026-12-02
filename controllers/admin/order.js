@@ -1,80 +1,108 @@
 import mongoose from "mongoose";
-import { orderModel } from "../../models/order.js"
-import {userModel} from "../../models/user.js";
+import { orderModel } from "../../models/order.js";
+import { userModel } from "../../models/user.js";
+
+const ALLOWED_ORDER_STATUSES = ["PENDING", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
 
 export const getOrdersList = async (req, res) => {
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = 5;
-    const skip = (page - 1) * limit;
+    try {
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = 5;
+        const skip = (page - 1) * limit;
 
-    const [totalOrders, pendingOrders, cancelledOrders, revenueResult, orders] =
-        await Promise.all([
-            orderModel.countDocuments(),
+        const [totalOrders, pendingOrders, cancelledOrders, revenueResult, orders] = await Promise.all([
+            orderModel.countDocuments({ orderStatus: { $ne: "PENDING" } }),
             orderModel.countDocuments({ orderStatus: "PENDING" }),
             orderModel.countDocuments({ orderStatus: "CANCELLED" }),
             orderModel.aggregate([
+                {
+                    $match: {
+                        orderStatus: { $nin: ["PENDING", "CANCELLED"] },
+                        paymentStatus: { $nin: ["FAILED", "REFUNDED"] }
+                    }
+                },
                 { $group: { _id: null, total: { $sum: "$totalAmount" } } }
             ]),
-            orderModel.find({orderStatus : {$ne : "PENDING"}}).sort({ createdAt: -1 }).skip(skip).limit(limit)
+            orderModel.find({ orderStatus: { $ne: "PENDING" } }).sort({ createdAt: -1 }).skip(skip).limit(limit)
         ]);
 
-    const totalPages = Math.ceil(totalOrders / limit);
+        const totalPages = Math.max(1, Math.ceil(totalOrders / limit));
 
-    return res.status(200).json({
-        success: true,
-        orders,
-        summary: {
-            totalOrders,
-            pendingOrders,
-            totalRevenue: revenueResult[0]?.total || 0,
-            cancelledOrders
-        },
-        pagination: {
-            currentPage: page,
-            totalPages,
-            totalOrders,
-            limit
-        }
-    });
-}
+        return res.status(200).json({
+            success: true,
+            orders,
+            summary: {
+                totalOrders,
+                pendingOrders,
+                totalRevenue: revenueResult[0]?.total || 0,
+                cancelledOrders
+            },
+            pagination: {
+                currentPage: page,
+                totalPages,
+                totalOrders,
+                limit
+            }
+        });
+    } catch (error) {
+        console.error("getOrdersList error:", error);
+        return res.status(500).json({ success: false, message: "Unable to load orders" });
+    }
+};
 
 export const updateOrderStatus = async (req, res) => {
-    const orderId = req.params.id;
-    const status = String(req.body.status);
+    try {
+        const orderId = req.params.id;
+        const status = String(req.body.status || "").toUpperCase();
 
-    const updateResult = await orderModel.updateOne({orderId : orderId}, 
-        {
-            $set : {
-                orderStatus : status
-            }
+        if (!ALLOWED_ORDER_STATUSES.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid order status."
+            });
         }
-    );
 
-    if (updateResult.matchedCount === 0) {
-        return res.status(404).json({
-            success: false,
-            message: "Order not found."
+        const updateResult = await orderModel.updateOne(
+            { orderId },
+            { $set: { orderStatus: status } }
+        );
+
+        if (updateResult.matchedCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Order status updated."
         });
+    } catch (error) {
+        console.error("updateOrderStatus error:", error);
+        return res.status(500).json({ success: false, message: "Unable to update order status." });
     }
-
-    return res.status(200).json({
-        success: true,
-        message: "Order status updated."
-    });
 };
 
 export const getOrderViewPage = async (req, res) => {
-    const orderId = req.params.id;
-    const order = await orderModel.findOne({orderId});
+    try {
+        const orderId = req.params.id;
+        const order = await orderModel.findOne({ orderId });
 
-    if(!order) {
-        return res.status(500).json({success : false , message : "internal error"})
-    };
+        if (!order) {
+            return res.redirect("/admin/orders");
+        }
 
-    console.log("view order result :", order);
-    const user = await userModel.findOne({_id : new mongoose.Types.ObjectId(order.userId)})
-    return res.render("admin/singleOrd", {
-        order,
-        customerEmail : user.email
-    })
-}
+        const user = mongoose.isValidObjectId(order.userId)
+            ? await userModel.findById(order.userId)
+            : null;
+
+        return res.render("admin/singleOrd", {
+            order,
+            customerEmail: user?.email || "N/A"
+        });
+    } catch (error) {
+        console.error("getOrderViewPage error:", error);
+        return res.redirect("/admin/orders");
+    }
+};

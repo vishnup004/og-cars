@@ -1,135 +1,144 @@
-import mongoose from "mongoose";
 import { orderModel } from "../../models/order.js";
-import { cancelItemTrackOrderService, updateOrderStatusCanceled, cancelAllitemsService } from "../../services/user/trackOrder.js";
-import { getSuccessOrderPage } from "./order.js";
-import { resetUserPassword } from "../../services/user/userService.js";
+import {
+    cancelItemTrackOrderService,
+    updateOrderStatusCanceled,
+    cancelAllitemsService
+} from "../../services/user/trackOrder.js";
 import { walletModel } from "../../models/wallet.js";
 import { walletTransactionModel } from "../../models/walletTransaction.js";
-import { couponModal } from "../../models/coupon.js";
 
 export const getTrackOrderPage = async (req, res) => {
-    const userId = req.session.user.id;
-    const orderId = req.params.orderId;
-    const order = await orderModel.findOne({userId, orderId});
+    try {
+        const userId = req.session.user.id;
+        const orderId = req.params.orderId;
+        const order = await orderModel.findOne({ userId, orderId });
 
-    if(!order){
-        return console.log("no orders found in order id : ", orderId)
-    }
-    
-    const subtotal = order?.items.reduce((total, item) => {
-        total += item.price * item.quantity;
-        return total;
-    }, 0);
-
-    let totalAmount = order.totalAmount;
-
-    console.log("order :", order)
-
-    if(order.coupon != null){
-        const usedCoupon = await couponModal.findOne({couponCode : order.coupon});
-
-        console.log("used coupon :", usedCoupon)
-
-        let discountAmount = 0;
-        if(usedCoupon.discountType === "percentage"){
-            discountAmount = order.returnRequest.items.reduce((total, item) => {
-                total += item.itemAmount
-                return total
-            }, 10) * usedCoupon.discountValue / 100;
-
-            totalAmount = totalAmount - discountAmount ;
-        }else if(usedCoupon.discountType === "fixed"){
-            discountAmount = usedCoupon.discountValue
-            
-            totalAmount = totalAmount - discountAmount;
+        if (!order) {
+            return res.redirect("/user/order");
         }
-    };
-    
-    return res.render("user/trackOrder", {
-        order, 
-        subtotal,
-        totalAmount : totalAmount,
-        paymentMethod : order.paymentMethod,
-        address : order.shippingAddress,
-        orderId : order.orderId
-    })
+
+        const subtotal = order.items.reduce((total, item) => {
+            return total + Number(item.price || 0) * Number(item.quantity || 0);
+        }, 0);
+
+        return res.render("user/trackOrder", {
+            order,
+            subtotal,
+            totalAmount: order.totalAmount,
+            paymentMethod: order.paymentMethod,
+            address: order.shippingAddress,
+            orderId: order.orderId
+        });
+    } catch (error) {
+        console.error("getTrackOrderPage error:", error);
+        return res.redirect("/user/order");
+    }
 };
 
 export const cancelItemTrackOrder = async (req, res) => {
-    const cancelId = req.params.id;
-    const {quantity, reason} = req.body;
+    try {
+        const cancelId = req.params.id;
+        const qty = Number(req.body.quantity);
+        const reason = typeof req.body.reason === "string" ? req.body.reason.trim() : "";
+        const userId = req.session.user.id;
 
-    let order = await orderModel.findOne({userId : req.session.user.id, "items._id" : cancelId});
+        if (!reason) {
+            return res.status(400).json({ success: false, message: "Cancellation reason is required." });
+        }
 
-    const orderId = order.orderId;
+        let order = await orderModel.findOne({ userId, "items._id": cancelId });
+        if (!order) {
+            return res.status(404).json({ success: false, message: "Order not found." });
+        }
 
-    const item = order.items.find(item => item._id.toString() === cancelId);
+        if (["DELIVERED", "CANCELLED"].includes(order.orderStatus)) {
+            return res.status(409).json({
+                success: false,
+                message: `Cannot cancel items on a ${order.orderStatus.toLowerCase()} order.`
+            });
+        }
 
-    if(!order) {
-        return res.status(404).json({ success: false, message: "Order not found." });
-    }
-    
-    await cancelItemTrackOrderService(quantity, cancelId, orderId, item, reason);
+        const item = order.items.find((entry) => entry._id.toString() === cancelId);
+        if (!item) {
+            return res.status(404).json({ success: false, message: "Item not found in order." });
+        }
 
-    order = await orderModel.findOne({ userId : req.session.user.id, orderId : orderId });
-    const totalAmout = order.totalAmount;
-    const paymentMethod = order.paymentMethod
-    const allGone = !order || order.items.length === 0 || order.items.every(i => i.quantity === 0);
+        if (!Number.isInteger(qty) || qty < 1 || qty > Number(item.quantity)) {
+            return res.status(400).json({ success: false, message: "Invalid cancellation quantity." });
+        }
 
-    if (allGone) {
-        await updateOrderStatusCanceled(orderId);
-    }
+        const orderId = order.orderId;
+        const { canceledPrice } = await cancelItemTrackOrderService(qty, cancelId, orderId, item, reason);
 
-    if(paymentMethod === "razorpay" || paymentMethod === "wallet"){
-        const result = await walletModel.findOneAndUpdate({userId : req.session.user.id}, {
-            $inc : {
-                balance : item.price * quantity
+        order = await orderModel.findOne({ userId, orderId });
+        const totalAmout = order ? order.totalAmount : 0;
+        const paymentMethod = order ? order.paymentMethod : "cod";
+        const allGone = !order || order.items.length === 0 || order.items.every((i) => i.quantity <= 0);
+
+        if (allGone) {
+            await updateOrderStatusCanceled(orderId);
+        }
+
+        if ((paymentMethod === "razorpay" || paymentMethod === "wallet") && canceledPrice > 0) {
+            const result = await walletModel.findOneAndUpdate(
+                { userId },
+                { $inc: { balance: canceledPrice }, $setOnInsert: { status: "ACTIVE" } },
+                { returnDocument: "after", upsert: true }
+            );
+
+            if (result) {
+                await walletTransactionModel.create({
+                    userId,
+                    orderId: order.orderId,
+                    walletId: result._id,
+                    transactionId: `CANCEL-${order.orderId}-${Date.now()}`,
+                    description: `Refund for cancelled item in order ${order.orderId}`,
+                    type: "CREDIT",
+                    amount: canceledPrice,
+                    status: "SUCCESS"
+                });
             }
-        });
+        }
 
-        result ? await walletTransactionModel.findOneAndUpdate({
-             userId : req.session.user.id,
-             orderId : order.orderId, 
-             walletId : result._id
-            }, {
-            $set : {
-                transactionId : order.orderId,
-                description : "CANCEL ITEM REFUND",
-                type : "CREDIT",
-                amount : item.price * item.quantity,
-                status : "SUCCESS"
-            }
-        }) : null;
-    } 
+        req.flash("success", "Your cancel request is confirmed.");
 
-    req.flash("success", "Your cancel request is confirmed.")
-
-    return res.json({
-        success: true,
-        message: "Item cancelled successfully.",
-        redirectUrl: `/user/orderCancel?orderId=${orderId}&totalAmount=${totalAmout}&paymentMethod=${paymentMethod}`,
-        orderFullyCancelled: allGone
-    });
-}
-
-//cancel all items in an order
-export const cancelAllItems = async (req, res) => {
-    const orderId = req.params.orderId;
-    const userId = req.session.user.id;
-
-    const result = await cancelAllitemsService(orderId, userId);
-
-    const order = await orderModel.findOne({userId, orderId});
-    const {totalAmount, paymentMethod} = order
-
-    if(!result) {
-        return console.log("something went wrong")
-    }
-    if(result.modifiedCount > 0){
         return res.json({
-            success : true, 
-            message : "Order Cancelled", 
-            redirectUrl : `/user/orderCancel?orderId=${orderId}&totalAmount=${totalAmount}&paymentMethod=${paymentMethod}`
-        })
+            success: true,
+            message: "Item cancelled successfully.",
+            redirectUrl: `/user/orderCancel?orderId=${encodeURIComponent(orderId)}&totalAmount=${encodeURIComponent(totalAmout)}&paymentMethod=${encodeURIComponent(paymentMethod)}`,
+            orderFullyCancelled: allGone
+        });
+    } catch (error) {
+        console.error("cancelItemTrackOrder error:", error);
+        return res.status(500).json({ success: false, message: "Unable to cancel item." });
     }
-}
+};
+
+export const cancelAllItems = async (req, res) => {
+    try {
+        const orderId = req.params.orderId;
+        const userId = req.session.user.id;
+        const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "Order cancelled by customer";
+
+        const result = await cancelAllitemsService(orderId, userId, reason);
+        if (!result) {
+            return res.status(409).json({
+                success: false,
+                message: "Order not found or cannot be cancelled."
+            });
+        }
+
+        const order = await orderModel.findOne({ userId, orderId });
+        const totalAmount = order?.totalAmount ?? 0;
+        const paymentMethod = order?.paymentMethod ?? "cod";
+
+        return res.json({
+            success: true,
+            message: "Order Cancelled",
+            redirectUrl: `/user/orderCancel?orderId=${encodeURIComponent(orderId)}&totalAmount=${encodeURIComponent(totalAmount)}&paymentMethod=${encodeURIComponent(paymentMethod)}`
+        });
+    } catch (error) {
+        console.error("cancelAllItems error:", error);
+        return res.status(500).json({ success: false, message: "Unable to cancel order." });
+    }
+};

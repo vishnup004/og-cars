@@ -37,6 +37,18 @@
             });
         }
 
+        function getItemPrice(item) {
+            const regularPrice = Number(item.price);
+            const discountPrice = Number(item.discountPrice);
+            return item.offerStatus === "active"
+                && item.discountPrice != null
+                && Number.isFinite(discountPrice)
+                && discountPrice >= 0
+                && discountPrice < regularPrice
+                ? discountPrice
+                : regularPrice;
+        }
+
         // ---------- Open / Close ----------
         function openCart() {
             overlay.classList.add("active");
@@ -82,6 +94,8 @@
             const li = document.createElement("li");
             li.className = "cart-item";
             li.dataset.itemId = item._id;
+            const itemPrice = getItemPrice(item);
+            const oldPrice = itemPrice < Number(item.price) ? item.price : null;
 
             li.innerHTML = `
                 <div class="cart-item-media">
@@ -91,10 +105,10 @@
                 <p class="cart-item-name">${item.productName}</p>
                 
                 <div class="cart-item-price-row">
-                    <span class="cart-item-price">${formatINR(item.price)}</span>
+                    <span class="cart-item-price">${formatINR(itemPrice)}</span>
                     ${
-                    item.oldPrice
-                        ? `<span class="cart-item-price-old">${formatINR(item.oldPrice)}</span>`
+                    oldPrice != null
+                        ? `<span class="cart-item-price-old">${formatINR(oldPrice)}</span>`
                         : ""
                     }
                 </div>
@@ -322,7 +336,7 @@
 
         function recalcTotals() {
             cartState.subtotal = cartState.items.reduce(
-            (sum, i) => sum + i.price * i.quantity,
+            (sum, i) => sum + getItemPrice(i) * Number(i.quantity),
             0,
             );
             cartState.total = cartState.subtotal;
@@ -342,7 +356,7 @@
         if (checkoutBtn) {
             checkoutBtn.addEventListener("click", () => {
             if (!cartState.items.length) return;
-            window.location.href = "/checkout";
+            window.location.href = "/user/checkout";
             });
         }
 

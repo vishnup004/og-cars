@@ -290,9 +290,9 @@
               <div class="addr">
                 <strong><%= customerName %></strong>
                 <p>
-                  <%= order.shippingAddress.address || order.shippingAddress.street || "manjeri, elankur" %><br>
-                  <%= order.shippingAddress.city || "Kozhikode" %>, <%= order.shippingAddress.state || "Kerala" %><br>
-                  <span class="mono"><%= order.shippingAddress.pincode || "672122" %></span>, India
+                  <%= order.shippingAddress.addressLine || order.shippingAddress.address || order.shippingAddress.street || "" %><br>
+                  <%= order.shippingAddress.city || "" %>, <%= order.shippingAddress.state || "" %><br>
+                  <span class="mono"><%= order.shippingAddress.pincode || "" %></span>, India
                 </p>
               </div>
             </div>

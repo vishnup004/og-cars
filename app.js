@@ -8,6 +8,7 @@ import flash from "connect-flash"
 import methodOverride from "method-override"
 import userRouter from "./routes/user/userRouter.js";
 import adminRouter from "./routes/admin/adminRouter.js";
+import razorpay from "./config/razorpay.js";
 import nocache from "nocache";
 connectDB()
 const app = express();
@@ -33,8 +34,6 @@ app.use((req, res, next) => {
 })
 app.use(userRouter)
 app.use(adminRouter)
-
-
 
 
 

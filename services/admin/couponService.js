@@ -1,49 +1,43 @@
-import {couponModal} from "../../models/coupon.js";
+import { couponModal } from "../../models/coupon.js";
 
 export const createNewCouponService = async (dataObj) => {
-    const result = await couponModal.create({
-        couponCode : dataObj.code,
-        discountType : dataObj.discountType,
-        discountValue :dataObj.discountValue,
-        minOrderLimit : dataObj.minOrderLimit,
-        maxOrderLimit : dataObj.maxOrderLimit,
-        usageLimit : dataObj.usageLimit,
-        startDate : dataObj.startDate,
-        endDate : dataObj.endDate
-    })
-    return result
+    return await couponModal.create({
+        couponCode: dataObj.code,
+        discountType: dataObj.discountType,
+        discountValue: dataObj.discountValue,
+        minOrderLimit: dataObj.minOrderLimit,
+        maxOrderLimit: dataObj.maxOrderLimit,
+        usageLimit: dataObj.usageLimit,
+        startDate: dataObj.startDate,
+        endDate: dataObj.endDate
+    });
 };
 
 export const deleteCouponService = async (couponId) => {
-    const result = await couponModal.findByIdAndDelete({_id : couponId});
-    return result
+    return await couponModal.findByIdAndDelete({ _id: couponId });
 };
 
 export const editCouponService = async (data, id) => {
-
-    console.log("data :", data)
-    console.log("id :", id)
-    const result = await couponModal.findByIdAndUpdate({_id : id}, 
+    return await couponModal.findByIdAndUpdate(
+        { _id: id },
         {
-            couponCode : data.code,
-            discountType : data.discountType,
-            discountValue : data.discountValue,
-            minOrderLimit : data.minOrderLimit,
-            maxOrderLimit : data.maxOrderLimit,
-            usageLimit : data.usageLimit,
-            startDate : data.startDate,
-            endDate : data.endDate
-        }
+            couponCode: data.code,
+            discountType: data.discountType,
+            discountValue: data.discountValue,
+            minOrderLimit: data.minOrderLimit,
+            maxOrderLimit: data.maxOrderLimit,
+            usageLimit: data.usageLimit,
+            startDate: data.startDate,
+            endDate: data.endDate
+        },
+        { returnDocument: "after" }
     );
-    return result;
 };
 
 export const listCouponService = async (listId) => {
-    const res = await couponModal.updateOne({_id : listId}, {$set : {status : "active"}});
-    return res;
-}
+    return await couponModal.updateOne({ _id: listId }, { $set: { status: "active" } });
+};
 
 export const unlistCouponService = async (unlistId) => {
-   const res =  await couponModal.updateOne({_id : unlistId}, {$set : {status : "inactive"}})
-   return res;
-}
+    return await couponModal.updateOne({ _id: unlistId }, { $set: { status: "inactive" } });
+};

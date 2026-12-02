@@ -1,167 +1,361 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OG_CARS ADMIN — Dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/admin/adminHome.css">
-<link rel="stylesheet" href="/css/admin/common-ui.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OG_CARS Admin — Dashboard Overview</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets (Common UI loaded after page stylesheet for consistency across all admin screens) -->
+  <link rel="stylesheet" href="/css/admin/adminHome.css">
+  <link rel="stylesheet" href="/css/admin/common-ui.css">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
-<div class="shell">
+  <div class="shell">
+    
+    <!-- ===== SIDEBAR (Common Admin Navigation) ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <h1>OG_CARS Admin</h1>
+        <p>CONTROL PANEL</p>
+      </div>
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <h1>OG_CARS ADMIN</h1>
-      <p>CONTROL PANEL</p>
+      <nav class="nav">
+        <a href="/admin/home" class="nav-link active" data-view="dashboard">
+          <span class="nav-icon"></span> Dashboard
+        </a>
+        <a href="/admin/product" class="nav-link" data-view="products">
+          <span class="nav-icon"></span> Products
+        </a>
+        <a href="/admin/category" class="nav-link" data-view="categories">
+          <span class="nav-icon"></span> Categories
+        </a>
+        <a href="/admin/orders" class="nav-link" data-view="orders">
+          <span class="nav-icon"></span> Orders
+        </a>
+        <a href="/admin/returns" class="nav-link" data-view="returns">
+          <span class="nav-icon"></span> Returns
+        </a>
+        <a href="/admin/user" class="nav-link" data-view="users">
+          <span class="nav-icon"></span> Users
+        </a>
+        <a href="/admin/offer" class="nav-link" data-view="offer">
+          <span class="nav-icon"></span> Offer
+        </a>
+        <a href="/admin/coupon" class="nav-link" data-view="coupons">
+          <span class="nav-icon"></span> Coupons
+        </a>
+        <a href="/admin/profile" class="nav-link" data-view="profile">
+          <span class="nav-icon"></span> Profile
+        </a>
+      </nav>
+
+      <div class="nav-bottom">
+        <a href="/admin/settings" class="nav-link">
+          <span class="nav-icon">⚙️</span> Settings
+        </a>
+        <a href="/admin/logout" class="nav-link nav-link-danger">
+          <span class="nav-icon">🚪</span> Logout
+        </a>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main">
+      
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle sidebar">☰</button>
+        <h2>Dashboard Overview</h2>
+
+        <div class="topbar-right">
+          <a href="/admin/sales-report" class="btn-sales-report" id="salesReportBtn">
+            <svg class="report-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <path d="M7 13l3-3 2 2 5-5"></path>
+            </svg>
+            <span>Sales Report</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- CONTENT BODY -->
+      <main class="content">
+        
+        <!-- ROW 1: 4 KEY METRIC CARDS -->
+        <section class="metrics-grid">
+          
+          <!-- Card 1: TOTAL REVENUE -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-label">TOTAL REVENUE</span>
+              <span class="metric-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M6 12h.01M18 12h.01"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="metric-value">₹<%= Number(totalRevenue || 0).toLocaleString("en-IN") %></div>
+            <div class="metric-trend trend-positive">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+              <span>+12.5% vs LM</span>
+            </div>
+          </div>
+
+          <!-- Card 2: TOTAL ORDERS -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-label">TOTAL ORDERS</span>
+              <span class="metric-icon"></span>
+            </div>
+            <div class="metric-value"><%= totalOrders %></div>
+            <div class="metric-trend trend-positive">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+              <span>15% increase from yesterday</span>
+            </div>
+          </div>
+
+          <!-- Card 3: PENDING ORDERS -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-label">PENDING ORDERS</span>
+              <span class="metric-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="8" cy="21" r="1"></circle>
+                  <circle cx="19" cy="21" r="1"></circle>
+                  <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="metric-value"><%= pendingOrders %></div>
+            <div class="metric-trend trend-alert">
+              <span class="alert-icon-pill">!</span>
+              <span>Needs attention</span>
+            </div>
+          </div>
+
+          <!-- Card 4: TOTAL USERS -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-label">TOTAL USERS</span>
+              <span class="metric-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="metric-value"><%= totalUser %></div>
+            <div class="metric-trend trend-user-growth">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <line x1="19" y1="8" x2="19" y2="14"></line>
+                <line x1="22" y1="11" x2="16" y2="11"></line>
+              </svg>
+              <span>+48 today</span>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ROW 2: REVENUE OVERVIEW & LOW STOCK ALERTS -->
+        <section class="dash-middle-grid">
+          
+          <!-- REVENUE OVERVIEW CHART CARD -->
+          <div class="panel revenue-panel">
+            <div class="panel-header-row">
+              <div class="panel-header-info">
+                <h3 class="panel-title">Revenue Overview</h3>
+                <p class="panel-subtitle">Monthly revenue performance for current year</p>
+              </div>
+
+              <div class="panel-header-controls">
+                <!-- Dropdown -->
+                <div class="date-dropdown-container">
+                  <button class="date-dropdown-btn" id="dateFilterBtn" aria-haspopup="true" aria-expanded="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span id="dateFilterLabel">ALL DATE</span>
+                    <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+
+                  <div class="date-dropdown-menu" id="dateFilterMenu">
+                    <button class="dropdown-item active" data-period="all">All Date</button>
+                    <button class="dropdown-item" data-period="6m">Last 6 Months</button>
+                    <button class="dropdown-item" data-period="1y">This Year</button>
+                    <button class="dropdown-item" data-period="30d">Last 30 Days</button>
+                  </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="chart-legend">
+                  <div class="legend-item">
+                    <span class="legend-dot dot-cyan"></span>
+                    <span class="legend-text">Current</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot dot-slate"></span>
+                    <span class="legend-text">Previous</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chart Canvas -->
+            <div class="chart-container">
+              <canvas id="revenueChart"></canvas>
+            </div>
+          </div>
+
+          <!-- LOW STOCK ALERTS CARD -->
+          <div class="panel low-stock-panel">
+            <div class="panel-header-row alert-header">
+              <div class="alert-title-wrap">
+                <span class="warning-triangle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </span>
+                <h3 class="panel-title">Low Stock Alerts</h3>
+              </div>
+            </div>
+
+            <!-- List of Low Stock Products -->
+            <div class="low-stock-list">
+              <% if (lowStockProducts.length === 0) { %>
+                <p>No low-stock products.</p>
+              <% } %>
+              <% lowStockProducts.forEach(product => { %>
+              <div class="low-stock-item">
+                <div class="item-thumb thumb-motor">
+                  <% if (product.image) { %>
+                  <img
+                    src="<%= product.image %>"
+                    alt="<%= product.productName %>"
+                    loading="lazy"
+                    style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit;"
+                  >
+                  <% } else { %>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="16" height="10" rx="2"></rect>
+                    <path d="M18 10h4v4h-4"></path>
+                    <line x1="6" y1="7" x2="6" y2="17"></line>
+                    <line x1="10" y1="7" x2="10" y2="17"></line>
+                    <line x1="14" y1="7" x2="14" y2="17"></line>
+                  </svg>
+                  <% } %>
+                </div>
+                <div class="item-details">
+                  <h4 class="item-name"><%= product.productName %></h4>
+                  <span class="item-category"><%= product.category %></span>
+                </div>
+                <div class="item-stock-badge">
+                  <span class="stock-count count-critical"><%= product.stock %></span>
+                  <span class="stock-label">LEFT</span>
+                </div>
+              </div>
+              <% }) %>
+            </div>
+
+            <!-- Manage Product Action Button -->
+            <div class="manage-product-wrap">
+              <a href="/admin/product" class="btn-manage-product">
+                Manage Product
+              </a>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- ROW 3: LATEST ORDERS TABLE -->
+        <section class="dash-bottom-section">
+          <div class="panel orders-panel">
+            <div class="orders-header-row">
+              <h3 class="panel-title">Latest Orders</h3>
+              <a href="/admin/orders" class="link-view-all">VIEW ALL</a>
+            </div>
+
+            <div class="table-responsive">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>ORDER ID</th>
+                    <th>CUSTOMER</th>
+                    <th>AMOUNT</th>
+                    <th>STATUS</th>
+                  </tr>
+                </thead>
+                <% lastOrders.forEach(order => { %>
+                <tbody id="ordersTableBody">
+                  <!-- Row 1 -->
+                  <tr class="order-row" data-id="<%= order.orderId %>">
+                    <td class="cell-order-id"><%= order.orderId %></td>
+                    <td class="cell-customer">
+                      <div class="customer-avatar avatar-blue"><%= order.shippingAddress.name.charAt(0) %></div>
+                      <span class="customer-name"><%= order.shippingAddress.name %></span>
+                    </td>
+                    <td class="cell-amount">₹<%= Number(order.totalAmount|| 0).toLocaleString("en-IN") %></td>
+                    <td class="cell-status">
+                      <span class="status-badge badge-delivered"><%= order.orderStatus %></span>
+                    </td>
+                  </tr>
+
+                  <!-- Row 2 -->
+                 
+
+                  <!-- Row 3 -->
+                  
+
+                  <!-- Row 4 -->
+                  
+
+                  <!-- Row 5 -->
+                 
+                </tbody>
+                <% }) %>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
     </div>
 
-    <nav class="nav">
-      <a href="/admin/home" class="nav-link active" data-view="dashboard">
-        <span class="nav-icon"></span> Dashboard
-      </a>
-      <a href="/admin/product" class="nav-link" data-view="products">
-        <span class="nav-icon"></span> Products
-      </a>
-      <a href="/admin/category" class="nav-link" data-view="categories">
-        <span class="nav-icon"></span> Categories
-      </a>
-      <a href="#" class="nav-link" data-view="orders">
-        <span class="nav-icon"></span> Orders
-      </a>
-      <a href="/admin/user" class="nav-link" data-view="users">
-        <span class="nav-icon"></span> Users
-      </a>
-      <a href="/admin/offer" class="nav-link" data-view="offer">
-        <span class="nav-icon"></span> Offer
-      </a>
-      <a href="#" class="nav-link" data-view="coupons">
-        <span class="nav-icon"></span> Coupons
-      </a>
-      <a href="#" class="nav-link" data-view="profile">
-        <span class="nav-icon"></span> Profile
-      </a>
-    </nav>
-  </aside>
+  </div>
 
-  <!-- MAIN -->
-  <!-- <div class="main"> -->
+  <!-- Notification Toast -->
+  <div class="dash-toast" id="dashToast"></div>
 
-    <!-- TOPBAR -->
-    <!-- <header class="topbar">
-      <button class="menu-btn" id="menuBtn" aria-label="Toggle sidebar">☰</button>
-      <div>
-        <p class="eyebrow" id="dateLabel">—</p>
-        <h2>Dashboard overview</h2>
-      </div>
-      <div class="topbar-right">
-        <button class="icon-btn" id="notifBtn" aria-label="Notifications">
-          🔔<span class="notif-dot"></span>
-        </button>
-        <div class="admin-chip">
-          <div class="avatar">OG</div>
-          <div class="admin-meta">
-            <span class="admin-name">OG Cars Admin</span>
-            <span class="admin-role">Super Admin</span>
-          </div>
-        </div>
-      </div>
-    </header> -->
-
-    <!-- CONTENT -->
-    <!-- <main class="content"> -->
-
-      <!-- STAT CARDS -->
-      <!-- <section class="stats-grid" id="statsGrid"></section> -->
-
-      <!-- MIDDLE ROW -->
-      <!-- <section class="mid-grid">
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Recent orders</h3>
-            <button class="link-btn" id="viewAllOrders">View all</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Vehicle</th>
-                  <th>Customer</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="ordersTableBody"></tbody>
-            </table>
-          </div>
-        </div> -->
-
-        <!-- <div class="panel">
-          <div class="panel-head">
-            <h3>Quick actions</h3>
-          </div>
-          <div class="quick-actions">
-            <button class="qa-btn" data-action="add-product">
-              <span class="qa-icon">＋</span><span>Add vehicle</span>
-            </button>
-            <button class="qa-btn" data-action="new-offer">
-              <span class="qa-icon">🏷</span><span>New offer</span>
-            </button>
-            <button class="qa-btn" data-action="new-coupon">
-              <span class="qa-icon">▭</span><span>New coupon</span>
-            </button>
-            <button class="qa-btn" data-action="add-user">
-              <span class="qa-icon">◫</span><span>Add user</span>
-            </button>
-          </div>
-
-          <div class="mini-status">
-            <div class="mini-status-row">
-              <span>Inventory synced</span>
-              <span class="status-pill status-ok">Operational</span>
-            </div>
-            <div class="mini-status-row">
-              <span>Storage used</span>
-              <span class="status-text">41.2 GB / 100 GB</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill" style="width:41.2%"></div></div>
-          </div>
-        </div>
-
-      </section> -->
-
-      <!-- LOWER ROW -->
-      <!-- <section class="mid-grid">
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Top listed vehicles</h3>
-            <button class="link-btn" id="viewAllProducts">View all</button>
-          </div>
-          <ul class="product-list" id="productList"></ul>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Recent activity</h3>
-          </div>
-          <ul class="activity-list" id="activityList"></ul>
-        </div>
-
-      </section>
-
-    </main>
-  </div> -->
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script src="/js/admin/adminHome.js"></script>
+  <!-- Dashboard Client Script -->
+  <script src="/js/admin/adminHome.js"></script>
 </body>
 </html>

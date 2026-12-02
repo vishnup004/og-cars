@@ -36,86 +36,99 @@ export const returnController = async (req,res) => {
 
 
 export const getReturnView = async (req, res) => {
-    const orderId = req.query.orderId;
-
-    const order = await orderModel.findOne({orderId});
-    if(!order){
-        return console.log("Order fetching failed")
-    };
-
-    const usedCoupon = order.coupon
-        ? await couponModal.findOne({ couponCode: order.coupon }).lean()
-        : null;
-    const returnAmounts = calculateReturnAmounts(order, usedCoupon).items;
-
-    return res.render("admin/returnView", {
-        order,
-        returnAmounts
-    })
-}
- 
-export const returnRequestApproveController = async (req, res) => {
-    const returnOrderId = req.params.id;
-    if(!returnOrderId){
-        return res.json({
-            success : false,
-            message : "Return request not founded"
-        });
-    };
-
-    const order = await orderModel.findOne({_id : returnOrderId});
-    if(!order){
-        return res.json({
-            success : false,
-            message : "Order not found"
-        })
-    };
-
-    await orderModel.updateOne({_id : returnOrderId}, {
-        $set : {
-            "returnRequest.status" : "ACCEPTED"
+    try {
+        const orderId = req.query.orderId;
+        const order = await orderModel.findOne({ orderId });
+        if (!order) {
+            return res.redirect("/admin/returns");
         }
-    })
 
-    return res.json({
-        success : true,
-        message : "Return request approved successfully"
-    })
-}
+        const usedCoupon = order.coupon
+            ? await couponModal.findOne({ couponCode: order.coupon }).lean()
+            : null;
+        const returnAmounts = calculateReturnAmounts(order, usedCoupon).items;
 
+        return res.render("admin/returnView", {
+            order,
+            returnAmounts
+        });
+    } catch (error) {
+        console.error("getReturnView error:", error);
+        return res.redirect("/admin/returns");
+    }
+};
+
+export const returnRequestApproveController = async (req, res) => {
+    try {
+        const returnOrderId = req.params.id;
+        if (!mongoose.isValidObjectId(returnOrderId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Return request not found"
+            });
+        }
+
+        const order = await orderModel.findOneAndUpdate(
+            { _id: returnOrderId, "returnRequest.status": "REQUESTED" },
+            { $set: { "returnRequest.status": "ACCEPTED" } },
+            { returnDocument: "after" }
+        );
+
+        if (!order) {
+            const exists = await orderModel.exists({ _id: returnOrderId });
+            return res.status(exists ? 409 : 404).json({
+                success: false,
+                message: exists
+                    ? "Return request has already been processed."
+                    : "Order not found"
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Return request approved successfully"
+        });
+    } catch (error) {
+        console.error("returnRequestApproveController error:", error);
+        return res.status(500).json({ success: false, message: "Unable to approve return request" });
+    }
+};
 
 export const returnRequestRejectController = async (req, res) => {
-    const rejectOrderId = req.params.id;
+    try {
+        const rejectOrderId = req.params.id;
+        if (!mongoose.isValidObjectId(rejectOrderId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid return request id"
+            });
+        }
 
-    if(!rejectOrderId){
+        const order = await orderModel.findOneAndUpdate(
+            { _id: rejectOrderId, "returnRequest.status": "REQUESTED" },
+            { $set: { "returnRequest.status": "REJECTED" } },
+            { returnDocument: "after" }
+        );
+
+        if (!order) {
+            const exists = await orderModel.exists({ _id: rejectOrderId });
+            return res.status(exists ? 409 : 404).json({
+                success: false,
+                message: exists
+                    ? "Only requested returns can be rejected."
+                    : "Order not found"
+            });
+        }
+
         return res.json({
-            success : false,
-            message : "Request not found"
-        })
-    };
-
-    const order = await orderModel.findOne({_id : rejectOrderId});
-
-    if(!order){
-        return res.json({
-            success : false,
-            message : "Order not found"
-        })
-    };
-    
-    order.returnRequest.status = "REJECTED";
-
-    await orderModel.updateOne({orderId : rejectOrderId}, {
-        "order.returnRequest.status" : "REJECTED"
-    })
-
-    return res.json({
-        success : true,
-        message : "Return request rejected"
-    })
-
-
-}
+            success: true,
+            message: "Return request rejected"
+        });
+    } catch (error) {
+        console.error("returnRequestRejectController error:", error);
+        return res.status(500).json({ success: false, message: "Unable to reject return request" });
+    }
+};
 
 const transitionReturnStatus = async (req, res, { from, to, message }) => {
     const returnOrderId = req.params.id;
@@ -185,58 +198,23 @@ export const markReturnRefundedController = async (req, res) => {
             ? await couponModal.findOne({ couponCode: order.coupon }).lean()
             : null;
         const returnItemsPrice = calculateReturnAmounts(order, usedCoupon).totalAmount;
-        if (order.paymentMethod === "wallet") {
-            const wallet = await walletModel.findOneAndUpdate(
-                { userId: order.userId, status: "ACTIVE" },
-                { $inc: { balance: returnItemsPrice } },
-                { returnDocument: "after" }
-            );
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message: "Customer wallet not found."
-                });
-            }
 
-            await walletTransactionModel.create({
-                userId: order.userId,
-                walletId: wallet._id,
-                orderId: order._id,
-                transactionId: `RETURN-REFUND-${order.orderId}`,
-                description: `Refund for order ${order.orderId}`,
-                type: "CREDIT",
-                amount: returnItemsPrice,
-                status: "SUCCESS"
-            });
+        const wallet = await walletModel.findOneAndUpdate(
+            { userId: order.userId },
+            { $inc: { balance: returnItemsPrice }, $setOnInsert: { status: "ACTIVE" } },
+            { upsert: true, returnDocument: "after" }
+        );
 
-            
-        } else if (order.paymentMethod === "razorpay") {
-            if (!order.razorpayPaymentId) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Razorpay payment id is missing."
-                });
-            };
-
-            const wallet = await walletModel.findOneAndUpdate({
-                userId : order.userId,
-            }, {
-                $inc : {
-                    balance : returnItemsPrice
-                }
-            });
-
-            await walletTransactionModel.create({
-                userId : order.userId,
-                walletId : wallet._id,
-                orderId : order._id,
-                transactionId : `RETURN-REFUND-${order.orderId}`,
-                description : `Refund for order ${order.orderId}`,
-                type : "CREDIT",
-                amount : returnItemsPrice,
-                status : 'SUCCESS'
-            })
-        }
+        await walletTransactionModel.create({
+            userId: order.userId,
+            walletId: wallet._id,
+            orderId: order.orderId,
+            transactionId: `RETURN-REFUND-${order.orderId}-${Date.now()}`,
+            description: `Refund for return of order ${order.orderId}`,
+            type: "CREDIT",
+            amount: returnItemsPrice,
+            status: "SUCCESS"
+        });
 
         for (const item of order.returnRequest.items || []) {
             const orderItem = order.items.find(
@@ -280,8 +258,8 @@ export const markReturnRefundedController = async (req, res) => {
         return res.json({
             success: true,
             message: "Refund processed successfully.",
-            status: order.returnRequest.status,
-            paymentStatus: order.paymentStatus
+            status: updatedOrder?.returnRequest?.status || "REFUNDED",
+            paymentStatus: updatedOrder?.paymentStatus || "REFUNDED"
         });
     } catch (error) {
         console.error("Return refund failed:", error);

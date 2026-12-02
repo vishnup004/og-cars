@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { couponModal } from "../../models/coupon.js";
 import {
     createNewCouponService,
@@ -7,16 +8,71 @@ import {
     unlistCouponService
 } from "../../services/admin/couponService.js";
 
-export const getCouponPage = async (req, res) => {
-    const coupons = await couponModal.find({couponType : "general"}).sort({createdAt : -1});
-    return res.render("admin/coupon", {
-        coupons
-    })
-}
+function validateCouponBody(body) {
+    const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+    const discountType = body.discountType;
+    const discountValue = Number(body.discountValue);
+    const minOrderLimit = Number(body.minOrderLimit);
+    const maxOrderLimit = Number(body.maxOrderLimit);
+    const usageLimit = Number(body.usageLimit);
+    const startDate = new Date(body.startDate);
+    const endDate = new Date(body.endDate);
 
-export const createNewCoupon = async (req, res) => {
-    try { 
-    const { 
+    if (
+        !code ||
+        !discountType ||
+        body.discountValue === undefined ||
+        body.minOrderLimit === undefined ||
+        body.maxOrderLimit === undefined ||
+        body.usageLimit === undefined ||
+        !body.startDate ||
+        !body.endDate
+    ) {
+        return { error: "Fill all input fields" };
+    }
+
+    const couponRegex = /^[A-Z0-9]{3,15}$/;
+    if (!couponRegex.test(code)) {
+        return { error: "Coupon code must contain 3-15 uppercase letters or numbers" };
+    }
+
+    if (!Number.isFinite(minOrderLimit) || !Number.isFinite(maxOrderLimit)) {
+        return { error: "Invalid order limit values" };
+    }
+    if (minOrderLimit >= maxOrderLimit) {
+        return { error: "Cannot allow maximum amount less than or equal to minimum amount" };
+    }
+    if (minOrderLimit < 500) {
+        return { error: "Minimum order limit is 500" };
+    }
+    if (maxOrderLimit > 100000) {
+        return { error: "Maximum order limit is 1 Lakh" };
+    }
+
+    if (!Number.isFinite(usageLimit) || usageLimit < 1) {
+        return { error: "Minimum usage limit is 1" };
+    }
+
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || startDate > endDate) {
+        return { error: "Ensure start date and end date are valid" };
+    }
+
+    if (!Number.isFinite(discountValue)) {
+        return { error: "Invalid discount value" };
+    }
+
+    if (discountType === "percentage") {
+        if (discountValue > 90) return { error: "Maximum discount is 90%" };
+        if (discountValue < 1) return { error: "Minimum discount is 1%" };
+    } else if (discountType === "fixed") {
+        if (discountValue < 1) return { error: "Minimum discount amount is ₹1" };
+        if (discountValue > 10000) return { error: "Maximum discount amount is ₹10,000" };
+    } else {
+        return { error: "Invalid discount type" };
+    }
+
+    return {
+        data: {
             code,
             discountType,
             discountValue,
@@ -25,170 +81,170 @@ export const createNewCoupon = async (req, res) => {
             usageLimit,
             startDate,
             endDate
-        } = req.body;
-
-        if( !discountType || 
-            !discountValue ||
-            !minOrderLimit ||
-            !maxOrderLimit ||
-            !usageLimit ||
-            !startDate ||
-            !endDate || 
-            !code
-        ){
-            return res.json({success : false, message : "Fill all input fields"})
         }
+    };
+}
 
-        const couponRegex = /^[A-Z0-9]{3,15}$/;
-        
-        if(!couponRegex.test(code)){
-            return res.json({success : false, message :  "Coupon code must contain 3-20 uppercase letters or numbers"})
-        }
-        if(minOrderLimit >= maxOrderLimit){
-            return res.json({success : false, message : "Cannot allowed maximum amount less than minimum amount"})
-        }else if(minOrderLimit < 499){
-            return res.json({success : false, message : "Minimum order limit 500"})
-        }else if(maxOrderLimit > 100000){
-            return res.json({success : false, message : "Maximum order limit 1Lakh"})
-        };
-
-        if(usageLimit < 0) {
-            return res.json({success : false, message : "Minimum usage limite 0 try again"})
-        };
-
-        if(startDate > endDate){
-            return res.json({success : false, message : "Ensure start date and end date correct try again"})
-        };
-
-        if(discountType === "percentage"){
-            if(Number(discountValue) > 90){
-                return res.json({success : false, message : "Maximum discount 90% try again"})
-            };
-
-            if(Number(discountValue) < 20){
-                return res.json({success : false, message : "Minimum discount 20% try again"})
-            }
-        }else if(discountType === "fixed"){
-            if(Number(discountValue) < 200){
-                return res.json({success : false, message : "Minimum discount amount 200rs"})
-            }
-            if(Number(discountValue) > 2000){
-                return res.json({success : false, message : "Maximum discount amount 2000rs"})
-            }
-        }
-
-        const result = await createNewCouponService({
-                code,
-                discountType,
-                discountValue,
-                minOrderLimit,
-                maxOrderLimit,
-                usageLimit,
-                startDate,
-                endDate
-            })
-        if(!result){
-            return res.json({success : false, message : "Created failed"})
-        }
-
-        return res.json({success : true, message : "Created success"})
+export const getCouponPage = async (req, res) => {
+    try {
+        const coupons = await couponModal.find({ couponType: "general" }).sort({ createdAt: -1 });
+        return res.render("admin/coupon", {
+            coupons
+        });
     } catch (error) {
-        console.log("thsi error from create new coupon function from controller : ", error)
+        console.error("getCouponPage error:", error);
+        return res.status(500).send("Unable to load coupons");
     }
-    
+};
+
+export const createNewCoupon = async (req, res) => {
+    try {
+        const validation = validateCouponBody(req.body);
+        if (validation.error) {
+            return res.status(400).json({ success: false, message: validation.error });
+        }
+
+        const existing = await couponModal.findOne({ couponCode: validation.data.code });
+        if (existing) {
+            return res.status(409).json({ success: false, message: "Coupon code already exists" });
+        }
+
+        const result = await createNewCouponService(validation.data);
+        if (!result) {
+            return res.status(500).json({ success: false, message: "Created failed" });
+        }
+
+        return res.json({ success: true, message: "Created success" });
+    } catch (error) {
+        console.log("thsi error from create new coupon function from controller : ", error);
+        return res.status(500).json({ success: false, message: "Unable to create coupon" });
+    }
 };
 
 export const deleteCoupon = async (req, res) => {
-    const couponId = req.params.id;
-    console.log("id :", couponId)
-    const result = await deleteCouponService(couponId);
-    if(!result){
-        console.log("Delete failed")
-        return res.json({success : false, message : "Delete failed"})
-    };
+    try {
+        const couponId = req.params.id;
+        if (!mongoose.isValidObjectId(couponId)) {
+            return res.status(400).json({ success: false, message: "Invalid coupon ID" });
+        }
 
-    console.log("Delete success");
-    return res.json({success : true, message : "Delete success"})
+        const result = await deleteCouponService(couponId);
+        if (!result) {
+            return res.status(404).json({ success: false, message: "Delete failed" });
+        }
+
+        return res.json({ success: true, message: "Delete success" });
+    } catch (error) {
+        console.error("deleteCoupon error:", error);
+        return res.status(500).json({ success: false, message: "Delete failed" });
+    }
 };
 
-
 export const editCoupon = async (req, res) => {
-    const couponId = req.params.id;
-    const {
-        code,
-        discountType,
-        minOrderLimit,
-        maxOrderLimit,
-        usageLimit,
-        startDate,
-        endDate
-    } = req.body;
-
-    for(let val in req.body){
-        if(req.body[val] === undefined) {
-            console.log("undefinedField : ", val);
-            return res.json({success : false, message :`${val} is empty`})
+    try {
+        const couponId = req.params.id;
+        if (!mongoose.isValidObjectId(couponId)) {
+            return res.status(400).json({ success: false, message: "Invalid coupon ID" });
         }
+
+        const validation = validateCouponBody(req.body);
+        if (validation.error) {
+            return res.status(400).json({ success: false, message: validation.error });
+        }
+
+        const duplicate = await couponModal.findOne({
+            _id: { $ne: couponId },
+            couponCode: validation.data.code
+        });
+        if (duplicate) {
+            return res.status(409).json({ success: false, message: "Coupon code already exists" });
+        }
+
+        const result = await editCouponService(validation.data, couponId);
+        if (!result) {
+            return res.status(404).json({ success: false, message: "Coupon update failed" });
+        }
+
+        return res.json({ success: true, message: "Coupon Updated" });
+    } catch (error) {
+        console.error("editCoupon error:", error);
+        return res.status(500).json({ success: false, message: "Unable to update coupon" });
     }
-
-    const result = await editCouponService({
-        code,
-        discountType,
-        minOrderLimit,
-        maxOrderLimit,
-        usageLimit,
-        startDate,
-        endDate
-    }, couponId);
-
-    if(!result) {
-        console.log("edit failed")
-        return res.json({success : false , message : "Coupon update failed"})
-    };
-
-    console.log("edit success");
-    return res.json({success : true, message : "Coupon Updated"})
 };
 
 export const listCoupon = async (req, res) => {
-    const listId = req.params.id;
-    console.log("fubctiob htied list id :", listId)
-    if(!listId){
-        console.log("Coupon id is empty")
-        return res.json({success : false, message : "coupon id is undefined"})
-    };
+    try {
+        const listId = req.params.id;
+        if (!mongoose.isValidObjectId(listId)) {
+            return res.status(400).json({ success: false, message: "Invalid coupon id" });
+        }
 
-    const result = await listCouponService(listId);
-    if(!result?.matchedCount){
-         console.log("Internal error")
-        return res.json({success : false, message : "Internal error"})
+        const result = await listCouponService(listId);
+        if (!result?.matchedCount) {
+            return res.status(404).json({ success: false, message: "Coupon not found" });
+        }
+
+        return res.json({ success: true, message: "Listed success" });
+    } catch (error) {
+        console.error("listCoupon error:", error);
+        return res.status(500).json({ success: false, message: "Internal error" });
     }
-
-    console.log("status listed")
-    return res.json({success : true, message : "Listed success"})
-
 };
 
 export const unlistCoupon = async (req, res) => {
-    const unlistId = req.params.id;
-    console.log("fubctiob htied unlisted id :", unlistId)
-    if(!unlistId){
-        console.log("Coupon id is empty")
-        return res.json({success : false, message : "Coupon id is empty"})
-    };
+    try {
+        const unlistId = req.params.id;
+        if (!mongoose.isValidObjectId(unlistId)) {
+            return res.status(400).json({ success: false, message: "Invalid coupon id" });
+        }
 
-    const result = await unlistCouponService(unlistId);
+        const result = await unlistCouponService(unlistId);
+        if (!result?.matchedCount) {
+            return res.status(404).json({ success: false, message: "Coupon not found" });
+        }
 
-    if(!result?.matchedCount){
-        console.log("Internal error")
-        return res.json({success : false, message : "Internal error"})
+        return res.json({ success: true, message: "Unlisted success" });
+    } catch (error) {
+        console.error("unlistCoupon error:", error);
+        return res.status(500).json({ success: false, message: "Internal error" });
     }
-
-    console.log("status unlist")
-    return res.json({success : true, message : "Status listed"})
 };
 
 export const searchCoupon = async (req, res) => {
-    const {search, discountType, page} = req.query;
-    console.log("fucntion hited")
-}
+    try {
+        const search = String(req.query.search || "").trim();
+        const discountType = String(req.query.discountType || "").trim();
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = 10;
+
+        const query = { couponType: "general" };
+        if (search) {
+            query.couponCode = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+        }
+        if (discountType) {
+            query.discountType = discountType;
+        }
+
+        const totalCount = await couponModal.countDocuments(query);
+        const totalPage = Math.max(1, Math.ceil(totalCount / limit));
+        const safePage = Math.min(page, totalPage);
+
+        const coupons = await couponModal
+            .find(query)
+            .sort({ createdAt: -1 })
+            .skip((safePage - 1) * limit)
+            .limit(limit);
+
+        return res.json({
+            success: true,
+            coupons,
+            totalCount,
+            totalPage,
+            currentPage: safePage,
+            limit
+        });
+    } catch (error) {
+        console.error("searchCoupon error:", error);
+        return res.status(500).json({ success: false, message: "Unable to search coupons" });
+    }
+};

@@ -108,7 +108,7 @@
       <p class="cat-breadcrumb">
         <a href="/home">HOME</a>
         <span class="material-symbols-outlined">chevron_right</span>
-        <a href="/orders">MY ORDERS</a>
+        <a href="/user/order">MY ORDERS</a>
         <span class="material-symbols-outlined">chevron_right</span>
         <span>TRACK ORDER</span>
       </p>
@@ -335,7 +335,7 @@
           </div>
           <div class="co-step-body">
             <p class="co-addr-name"><%= address.name%></p>
-            <p class="co-addr-text"><%= address.addressLine, address.city, address.state, address.pincode%></p>
+            <p class="co-addr-text"><%= [address.addressLine, address.city, address.state, address.pincode].filter(Boolean).join(", ") %></p>
             <p class="co-addr-phone"><span class="material-symbols-outlined">phone_iphone</span> +91 <%= address.phone%></p>
           </div>
         </div>

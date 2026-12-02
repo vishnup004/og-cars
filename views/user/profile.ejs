@@ -33,7 +33,7 @@
         <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
         USER ADDRESS
       </a>
-      <a href="/mainCart" class="nav-item" data-panel="orders">
+      <a href="/user/order" class="nav-item" data-panel="orders">
         <span class="nav-bar"></span>
         <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>
         VIEW ORDERS
@@ -43,9 +43,14 @@
         <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.3 2 4.5 5.7 4c2-.3 3.9.7 6.3 3.2C14.4 4.7 16.3 3.7 18.3 4c3.7.5 5.3 4.3 3.7 7.7C19.5 16.1 12 21 12 21z"/></svg>
         WATCHLIST
       </a>
-      <a href="#" class="nav-item" data-panel="wallet">
+      <a href="/user/wallet" class="nav-item" data-panel="wallet">
         <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M17 15h1"/></svg>
         WALLET
+      </a>
+      <a href="/refer-earn" class="nav-item" data-panel="referral">
+        <span class="nav-bar"></span>
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="19" cy="8" r="2"/></svg>
+        REFER & EARN
       </a>
       <!-- <a href="/session/destroy" class="nav-item" data-panel="logout"> -->
         <a href="#" class="nav-item" data-panel="logout" id="logoutBtn">
@@ -73,8 +78,8 @@
       <div class="avatar-block">
         <div class="avatar-wrap">
           <div class="avatar-circle" id="avatarCircle">
-            <img id="avatarImg" alt="Profile Image" hidden>
-            <span id="avatarInitials">
+            <img id="avatarImg" src="<%= value.profileImage || '' %>" alt="Profile Image" <%= value.profileImage ? '' : 'hidden' %>>
+            <span id="avatarInitials" <%= value.profileImage ? 'hidden' : '' %>>
               <%= value.name ? value.name.charAt(0).toUpperCase() : "" %>
             </span>
           </div>

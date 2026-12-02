@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/css/user/category.css">
     <link rel="stylesheet" href="/css/user/toast.css">
     <link rel="stylesheet" href="/css/user/common-ui.css">
-    <link rel="stylesheet" href="/css/user/wishlist.css">
+    <link rel="stylesheet" href="/css/user/wishList.css">
 
     <title>OG_CARS - Category</title>
 </head>
@@ -295,6 +295,17 @@
         <div class="product-grid cat-product-grid" id="product-grid">
 
           <% products.forEach(product => { %>
+          <%
+            const productPrice = Number(product.price);
+            const discountPrice = Number(product.discountPrice);
+            const hasOffer = product.offerStatus === "active"
+              && Number.isFinite(productPrice)
+              && productPrice >= 0
+              && product.discountPrice != null
+              && Number.isFinite(discountPrice)
+              && discountPrice >= 0
+              && discountPrice < productPrice;
+          %>
           <div class="product-card" data-name="<%= product.productName %>" data-price="<%= product.price %>" data-category="<%= product.category%>">
             <div class="product-media">
               <img class="product-img" alt="<%= product.productName %>" src="<%= product.images[0] %>">
@@ -305,7 +316,12 @@
             <div class="product-body cat-product-body">
               <h3 class="product-name cat-product-name"><%= product.productName %></h3>
               <div class="price-row">
-                <span class="price">₹<%= product.price%></span>
+                <% if (hasOffer) { %>
+                  <span class="price">₹<%= discountPrice.toLocaleString("en-IN") %></span>
+                  <span class="old-price">₹<%= productPrice.toLocaleString("en-IN") %></span>
+                <% } else { %>
+                  <span class="price">₹<%= Number(product.price || 0).toLocaleString("en-IN") %></span>
+                <% } %>
               </div>
               <a class="btn btn-view-details" href="/product/<%= product._id %>">VIEW DETAILS</a>
             </div>
@@ -514,7 +530,7 @@
 <script src="/js/user/toast.js"></script>
 <script src="/js/user/category.js"></script>
 <script src="/js/user/cartCount.js"></script>
-<script src="/js/user/wishlist.js"></script>
+<script src="/js/user/wishList.js"></script>
 
 <script>
   <% if (typeof flashError !== "undefined" && flashError.length) { %>

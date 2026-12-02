@@ -415,15 +415,93 @@
 }
 
 .cart-checkout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  min-height: 54px;
+  padding: 14px 20px;
   margin-bottom: 10px;
+  border: 0;
+  border-radius: 8px;
+  transform: none;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(98, 145, 230, 0.22);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.cart-checkout-btn .btn-inner {
+  justify-content: center;
+  gap: 10px;
+  transform: none;
+}
+
+.cart-checkout-btn .material-symbols-outlined {
+  font-size: 19px;
+}
+
+.cart-checkout-btn:hover {
+  background: var(--primary-fixed);
+  box-shadow: 0 10px 26px rgba(98, 145, 230, 0.32);
+  transform: translateY(-1px);
+}
+
+.cart-checkout-btn:active {
+  transform: scale(0.98);
+}
+
+.cart-checkout-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.cart-checkout-btn.is-disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .cart-view-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  display: block;
-  text-align: center;
+  min-height: 50px;
+  padding: 12px 20px;
+  border-color: rgba(173, 198, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(173, 198, 255, 0.04);
+  color: var(--primary);
+  transform: none;
   text-decoration: none;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.cart-view-btn .btn-inner {
+  justify-content: center;
+  gap: 9px;
+  transform: none;
+}
+
+.cart-view-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.cart-view-btn:hover {
+  border-color: var(--primary);
+  background: rgba(173, 198, 255, 0.1);
+  color: var(--on-surface);
+}
+
+.cart-view-btn:active {
+  transform: scale(0.98);
+}
+
+.cart-view-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
 /* ---------- Cart icon dot ---------- */
@@ -450,4 +528,3 @@
     transition: none;
   }
 }
-

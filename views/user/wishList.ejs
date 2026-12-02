@@ -84,7 +84,7 @@
             <h3 class="wl-name"><a href="/product/<%= product._id %>"><%= product.productName%></a></h3>
             <p class="wl-meta"><%= product.chassisMaterial%></p>
             <div class="wl-price-row">
-              <span class="wl-price">₹<%= product.price %></span>
+              <span class="wl-price">₹<%= Number(product.price || 0).toLocaleString("en-IN") %></span>
               <!-- <span class="wl-old-price">₹59,900</span>
               <span class="wl-off">(8% OFF)</span> -->
             </div>

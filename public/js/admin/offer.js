@@ -6,11 +6,12 @@
    Backend routes this file expects (change the constants below if yours
    are named differently):
      GET    /admin/offer/search?search=&applyTo=&page=   -> { success, offers, totalCount, totalPage, currentPage, limit }
+     GET    /admin/offer/products                        -> { success, products }
+     GET    /admin/categories/search?search=             -> { success, categories }
      POST   /admin/offer/add                             -> { success, message, field? }
      PUT    /admin/offer/edit/:id                        -> { success, message, field? }
      DELETE /admin/offer/delete/:id                      -> { success, message }
-     PATCH  /admin/offer/activate/:id                    -> { success, message }
-     PATCH  /admin/offer/deactivate/:id                  -> { success, message }
+     PATCH  /admin/offer/status/:id                      -> { success, message, offer }
    ===================================================================== */
 
 const ROUTES = {
@@ -18,8 +19,11 @@ const ROUTES = {
   add: "/admin/offer/add",
   edit: (id) => `/admin/offer/edit/${id}`,
   remove: (id) => `/admin/offer/delete/${id}`,
-  activate: (id) => `/admin/offer/activate/${id}`,
-  deactivate: (id) => `/admin/offer/deactivate/${id}`,
+  status: (id) => `/admin/offer/status/${id}`,
+  targets: (applyTo) =>
+    applyTo === "product"
+      ? "/admin/offer/products"
+      : "/admin/categories/search?search=",
 };
 
 /* ===== SHARED HELPERS ===== */
@@ -30,6 +34,10 @@ function showToast(msg) {
   toast.classList.add("show");
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+function reloadOfferPage() {
+  window.setTimeout(() => window.location.reload(), 2200);
 }
 
 function escapeHtml(value) {
@@ -58,6 +66,13 @@ function toDateInputValue(value) {
   return isNaN(d) ? "" : d.toISOString().slice(0, 10);
 }
 
+function getTodayDateInputValue() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
 /* Work out the display state of an offer from its dates + on/off flag.
    Expired and scheduled win over the toggle, because a toggled-on offer
    that has already ended is still expired. */
@@ -66,9 +81,9 @@ function getOfferState(offer) {
   const start = offer.startDate ? new Date(offer.startDate) : null;
   const end = offer.endDate ? new Date(offer.endDate) : null;
 
-  if (end && end < now) return "expired";
+  if (end && end <= now) return "expired";
   if (start && start > now) return "scheduled";
-  return offer.status ? "active" : "inactive";
+  return offer.status === "active" ? "active" : "inactive";
 }
 
 const STATE_LABELS = {
@@ -156,9 +171,6 @@ function initSearchAndFilter() {
     const page = Number(link.dataset.page);
     if (page) runSearch(page);
   });
-
-  // Exposed so add / edit / delete can refresh the list in place.
-  window.refreshOffers = () => runSearch(currentSearchState.page || 1);
 }
 
 function renderOffers(offers) {
@@ -171,15 +183,16 @@ function renderOffers(offers) {
   }
 
   offers.forEach((offer) => {
-    const state = getOfferState(offer);
+    const offerStatus = offer.status === "inactive" ? "inactive" : "active";
+    const state = getOfferState({ ...offer, status: offerStatus });
     const targetName =
       offer.applyTo === "product"
         ? offer.product?.name || "Product"
         : offer.category?.name || "Category";
     const targetId =
       offer.applyTo === "product"
-        ? offer.product?._id || offer.product || ""
-        : offer.category?._id || offer.category || "";
+        ? offer.productId?._id || offer.productId || ""
+        : offer.categoryId?._id || offer.categoryId || "";
     const discountLabel =
       offer.discountType === "percentage"
         ? `${offer.discountValue}%`
@@ -217,6 +230,8 @@ function renderOffers(offers) {
           data-name="${escapeHtml(offer.name)}"
           data-description="${escapeHtml(offer.description || "")}"
           data-apply-to="${escapeHtml(offer.applyTo)}"
+          data-product-id="${escapeHtml(offer.productId?._id || offer.productId || "")}"
+          data-category-id="${escapeHtml(offer.categoryId?._id || offer.categoryId || "")}"
           data-target="${escapeHtml(targetId)}"
           data-discount-type="${escapeHtml(offer.discountType)}"
           data-discount-value="${escapeHtml(offer.discountValue)}"
@@ -228,9 +243,11 @@ function renderOffers(offers) {
           data-name="${escapeHtml(offer.name)}">🗑️</button>
 
         ${
-          offer.status
-            ? `<button class="block-btn" title="Deactivate offer" data-id="${offer._id}"></button>`
-            : `<button class="unblock-btn" title="Activate offer" data-id="${offer._id}"></button>`
+          state === "expired"
+            ? ""
+            : offerStatus === "active"
+              ? `<button class="block-btn" title="Deactivate offer" aria-label="Deactivate offer" data-id="${offer._id}"></button>`
+              : `<button class="unblock-btn" title="Activate offer" aria-label="Activate offer" data-id="${offer._id}"></button>`
         }
       </div>`;
 
@@ -284,64 +301,55 @@ function initActiveSidebar() {
   });
 }
 
-/* ===== ACTIVATE / DEACTIVATE TOGGLE ===== */
-function initToggle() {
+/* ===== OFFER STATUS TOGGLE ===== */
+function initOfferStatusActions() {
   document.addEventListener("click", async (e) => {
     const button = e.target.closest(".block-btn, .unblock-btn");
     if (!button) return;
 
     const offerId = button.dataset.id;
+    const nextStatus = button.classList.contains("block-btn") ? "inactive" : "active";
     if (!offerId) {
       showToast("Offer ID is missing.");
       return;
     }
 
-    // block-btn = currently on, unblock-btn = currently off
-    const isCurrentlyOn = button.classList.contains("block-btn");
-    const url = isCurrentlyOn ? ROUTES.deactivate(offerId) : ROUTES.activate(offerId);
-
     try {
       button.disabled = true;
 
-      const response = await fetch(url, {
+      const response = await fetch(ROUTES.status(offerId), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
       });
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Failed to update offer");
+        throw new Error(data.message || "Failed to update offer status.");
       }
 
-      // Update the toggle in place
-      button.classList.toggle("block-btn", !isCurrentlyOn);
-      button.classList.toggle("unblock-btn", isCurrentlyOn);
-      button.title = isCurrentlyOn ? "Activate offer" : "Deactivate offer";
-
-      // Recompute the badge. Dates can still override the toggle
-      // (an expired offer stays "Expired" even when switched on), so
-      // ask the server for the fresh row when it sends one back.
       const row = button.closest(".offer-row");
       const badge = row?.querySelector(".status-badge");
+      const status = data.offer.status;
       if (badge) {
-        const state = data.offer
-          ? getOfferState(data.offer)
-          : badge.classList.contains("status-expired")
-            ? "expired"
-            : badge.classList.contains("status-scheduled")
-              ? "scheduled"
-              : isCurrentlyOn
-                ? "inactive"
-                : "active";
-
+        const state = getOfferState(data.offer);
         badge.className = `status-badge status-${state}`;
         badge.textContent = STATE_LABELS[state];
       }
 
-      showToast(isCurrentlyOn ? "Offer deactivated." : "Offer activated.");
+      if (status === "expired") {
+        button.remove();
+        showToast("Offer expired.");
+      } else {
+        button.classList.toggle("block-btn", status === "active");
+        button.classList.toggle("unblock-btn", status === "inactive");
+        button.title = status === "active" ? "Deactivate offer" : "Activate offer";
+        button.setAttribute("aria-label", button.title);
+        showToast(`Offer ${status === "active" ? "activated" : "deactivated"}.`);
+      }
     } catch (error) {
-      console.error("Toggle error:", error);
-      showToast(error.message || "Something went wrong.");
+      console.error("Offer status update error:", error);
+      showToast(error.message || "Failed to update offer status.");
     } finally {
       button.disabled = false;
     }
@@ -405,7 +413,7 @@ function initDeleteButtons() {
       if (data.success) {
         closeDeleteModal();
         showToast("Offer deleted.");
-        window.refreshOffers?.();
+        reloadOfferPage();
       } else {
         showToast(data.message || "Failed to delete offer.");
       }
@@ -433,13 +441,19 @@ function initOfferModal() {
   const nameInput = document.getElementById("offerName");
   const descInput = document.getElementById("offerDescription");
   const applyToSelect = document.getElementById("applyTo");
-//   const targetSelect = document.getElementById("targetSelect");
-//   const targetLabel = document.getElementById("targetLabel");
+  const targetGroup = document.getElementById("targetGroup");
+  const targetLabel = document.getElementById("targetLabel");
+  const targetSearch = document.getElementById("targetSearch");
+  const targetSelect = document.getElementById("targetSelect");
   const discountTypeSelect = document.getElementById("discountType");
   const discountValueInput = document.getElementById("discountValue");
   const discountValueLabel = document.getElementById("discountValueLabel");
   const startInput = document.getElementById("startDate");
   const endInput = document.getElementById("endDate");
+  const targetCache = { product: null, category: null };
+  let targetOptions = [];
+  let targetLoadToken = 0;
+  let resetTimer;
 
   const errorEls = {
     name: document.getElementById("nameError"),
@@ -464,7 +478,10 @@ function initOfferModal() {
     offerName: nameInput,
     offerDescription: descInput,
     applyTo: applyToSelect,
-    // targetSelect,
+    targetGroup,
+    targetLabel,
+    targetSearch,
+    targetSelect,
     discountType: discountTypeSelect,
     discountValue: discountValueInput,
     startDate: startInput,
@@ -487,41 +504,141 @@ function initOfferModal() {
     Object.values(errorEls).forEach((el) => el && (el.textContent = ""));
   }
 
-  /* Show only the options that belong to the chosen "Apply to" value. */
-//   function syncTargetOptions(selectedValue = "") {
-//     const group = applyToSelect.value;
-//     targetLabel.textContent = group === "product" ? "Product" : "Category";
+  function renderTargetOptions(selectedId = targetSelect.value) {
+    const type = applyToSelect.value;
+    const plural = type === "product" ? "products" : "categories";
+    const searchTerm = targetSearch.value.trim().toLowerCase();
+    const matchingTargets = targetOptions.filter((target) =>
+      target.name.toLowerCase().includes(searchTerm),
+    );
+    const selectedTarget = targetOptions.find((target) => target.id === selectedId);
 
-//     Array.from(targetSelect.options).forEach((opt) => {
-//       if (!opt.value) {
-//         opt.textContent = `Select a ${group}`;
-//         return;
-//       }
-//       const match = opt.dataset.group === group;
-//       opt.hidden = !match;
-//       opt.disabled = !match;
-//     });
+    if (selectedTarget && !matchingTargets.includes(selectedTarget)) {
+      matchingTargets.unshift(selectedTarget);
+    }
 
-//     targetSelect.value = selectedValue;
-//   }
+    if (!matchingTargets.length) {
+      targetSelect.innerHTML = `<option value="">No ${plural} match your search.</option>`;
+      targetSelect.value = "";
+      return;
+    }
+
+    targetSelect.innerHTML = `
+      <option value="">Select a ${type}</option>
+      ${matchingTargets.map((target) =>
+        `<option value="${escapeHtml(target.id)}">${escapeHtml(target.name)}</option>`
+      ).join("")}`;
+    targetSelect.value = selectedTarget ? selectedTarget.id : "";
+  }
+
+  async function loadTargetOptions(selectedId = "") {
+    const type = applyToSelect.value;
+    const plural = type === "product" ? "products" : "categories";
+    const requestToken = ++targetLoadToken;
+
+    targetLabel.textContent = `Select ${type === "product" ? "Product" : "Category"}`;
+    targetSearch.placeholder = `Search ${plural} by name`;
+    targetSearch.value = "";
+    targetSearch.disabled = true;
+    targetSelect.disabled = true;
+    targetSelect.innerHTML = `<option value="">Loading ${plural}...</option>`;
+    errorEls.target.textContent = "";
+    targetOptions = [];
+
+    try {
+      let options = targetCache[type];
+      if (options === null) {
+        const response = await fetch(ROUTES.targets(type));
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || `Unable to load ${plural}.`);
+        }
+
+        if (type === "product" && Array.isArray(data.products)) {
+          options = data.products.map((product) => ({
+            id: String(product._id),
+            name: product.productName,
+          }));
+        } else if (type === "category" && Array.isArray(data.categories)) {
+          options = data.categories
+            .filter((category) => category.status === "active")
+            .map((category) => ({
+              id: String(category._id),
+              name: category.name,
+            }));
+        } else {
+          throw new Error(`Invalid ${type} response.`);
+        }
+        targetCache[type] = options;
+      }
+
+      if (requestToken !== targetLoadToken) return;
+      targetOptions = options;
+
+      if (!targetOptions.length) {
+        targetSelect.innerHTML = `<option value="">No ${plural} available.</option>`;
+        return;
+      }
+
+      targetSearch.disabled = false;
+      targetSelect.disabled = false;
+      renderTargetOptions(selectedId);
+      if (selectedId && !targetOptions.some((target) => target.id === String(selectedId))) {
+        errorEls.target.textContent = `The saved ${type} is unavailable. Select another.`;
+      }
+    } catch (error) {
+      if (requestToken !== targetLoadToken) return;
+      targetSelect.innerHTML = `<option value="">Unable to load ${plural}.</option>`;
+      errorEls.target.textContent = error.message || `Unable to load ${plural}.`;
+      console.error(`Offer ${type} load error:`, error);
+    }
+  }
+
+  function showTargetGroup() {
+    targetGroup.hidden = false;
+    window.requestAnimationFrame(() => {
+      if (!targetGroup.hidden) targetGroup.classList.add("is-visible");
+    });
+  }
 
   function syncDiscountLabel() {
     const isPercent = discountTypeSelect.value === "percentage";
     discountValueLabel.textContent = isPercent ? "Discount (%)" : "Discount (₹)";
     discountValueInput.placeholder = isPercent ? "e.g. 20" : "e.g. 500";
-    if (isPercent) discountValueInput.max = "90";
+    if (isPercent) discountValueInput.max = "100";
     else discountValueInput.removeAttribute("max");
   }
 
   function resetForm() {
-  form.reset();
-  idInput.value = "";
-  clearErrors();
-  syncDiscountLabel();
-}
+    targetLoadToken += 1;
+    form.reset();
+    idInput.value = "";
+    targetGroup.classList.remove("is-visible");
+    targetGroup.hidden = true;
+    targetSearch.value = "";
+    targetSearch.disabled = true;
+    targetSelect.innerHTML = '<option value="">Select a target</option>';
+    targetSelect.disabled = true;
+    targetOptions = [];
+    clearErrors();
+    syncDiscountLabel();
+  }
+
+  function syncEndDateMinimum() {
+    const today = getTodayDateInputValue();
+    const minEndDate = startInput.value > today ? startInput.value : today;
+    endInput.min = minEndDate;
+
+    if (!idInput.value && endInput.value && endInput.value < minEndDate) {
+      endInput.value = minEndDate;
+    }
+  }
 
   function openModal(mode, data) {
-    clearErrors();
+    clearTimeout(resetTimer);
+    resetForm();
+    const today = getTodayDateInputValue();
+    startInput.min = today;
 
     if (mode === "edit" && data) {
       modalTitle.textContent = "Edit Offer";
@@ -529,17 +646,24 @@ function initOfferModal() {
       nameInput.value = data.name || "";
       descInput.value = data.description || "";
       applyToSelect.value = data.applyTo || "product";
-      
       discountTypeSelect.value = data.discountType || "percentage";
       syncDiscountLabel();
       discountValueInput.value = data.discountValue || "";
-      startInput.value = data.start || "";
-      endInput.value = data.end || "";
+      startInput.value = toDateInputValue(data.start);
+      endInput.value = toDateInputValue(data.end);
     } else {
       modalTitle.textContent = "Create Offer";
-      resetForm();
+      startInput.value = today;
+      endInput.value = today;
     }
 
+    syncEndDateMinimum();
+
+    const selectedTarget = applyToSelect.value === "product"
+      ? data?.productId
+      : data?.categoryId;
+    showTargetGroup();
+    loadTargetOptions(selectedTarget || "");
     overlay.classList.add("show");
     document.body.style.overflow = "hidden";
   }
@@ -547,7 +671,8 @@ function initOfferModal() {
   function closeModal() {
     overlay.classList.remove("show");
     document.body.style.overflow = "";
-    setTimeout(resetForm, 180);
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(resetForm, 180);
   }
 
   openAddBtn.addEventListener("click", () => openModal("add"));
@@ -561,8 +686,18 @@ function initOfferModal() {
     if (e.key === "Escape" && overlay.classList.contains("show")) closeModal();
   });
 
-//   applyToSelect.addEventListener("change", () => syncTargetOptions(""));
+  applyToSelect.addEventListener("change", () => {
+    errorEls.applyTo.textContent = "";
+    targetSearch.value = "";
+    targetSelect.value = "";
+    loadTargetOptions();
+  });
+  targetSearch.addEventListener("input", () => renderTargetOptions());
+  targetSelect.addEventListener("change", () => {
+    errorEls.target.textContent = "";
+  });
   discountTypeSelect.addEventListener("change", syncDiscountLabel);
+  startInput.addEventListener("change", syncEndDateMinimum);
 
   // Delegated so rows added by AJAX still open the edit modal.
   document.addEventListener("click", (e) => {
@@ -574,6 +709,8 @@ function initOfferModal() {
       name: editBtn.dataset.name,
       description: editBtn.dataset.description,
       applyTo: editBtn.dataset.applyTo,
+      productId: editBtn.dataset.productId,
+      categoryId: editBtn.dataset.categoryId,
       target: editBtn.dataset.target,
       discountType: editBtn.dataset.discountType,
       discountValue: editBtn.dataset.discountValue,
@@ -598,26 +735,41 @@ function initOfferModal() {
       fail("description", "Description must be under 200 characters.");
     }
 
-    // if (!targetSelect.value) {
-    //   fail("target", `Select a ${applyToSelect.value}.`);
-    // }
+    if (!["product", "category"].includes(applyToSelect.value)) {
+      fail("applyTo", "Choose whether this offer applies to a product or category.");
+    }
+    if (!targetSelect.value) {
+      fail("target", `Select a ${applyToSelect.value}.`);
+    }
+
+    if (!["percentage", "fixed"].includes(discountTypeSelect.value)) {
+      fail("discountType", "Choose a valid discount type.");
+    }
 
     const value = Number(discountValueInput.value);
     if (!discountValueInput.value) {
       fail("discountValue", "Discount value is required.");
     } else if (!Number.isFinite(value) || value <= 0) {
       fail("discountValue", "Enter a value greater than 0.");
-    } else if (discountTypeSelect.value === "percentage" && value > 90) {
-      fail("discountValue", "Percentage cannot be more than 90.");
+    } else if (discountTypeSelect.value === "percentage" && value > 100) {
+      fail("discountValue", "Percentage cannot be more than 100.");
     }
 
-    if (!startInput.value) fail("startDate", "Start date is required.");
-    if (!endInput.value) fail("endDate", "Expiry date is required.");
+    const startDate = new Date(startInput.value);
+    const endDate = new Date(endInput.value);
+    if (!startInput.value || !Number.isFinite(startDate.getTime())) {
+      fail("startDate", "Enter a valid start date.");
+    } else if (!idInput.value && startInput.value < getTodayDateInputValue()) {
+      fail("startDate", "Start date cannot be in the past.");
+    }
+    if (!endInput.value || !Number.isFinite(endDate.getTime())) {
+      fail("endDate", "Enter a valid expiry date.");
+    } else if (!idInput.value && endInput.value < getTodayDateInputValue()) {
+      fail("endDate", "Expiry date cannot be in the past.");
+    }
 
-    if (startInput.value && endInput.value) {
-      if (new Date(endInput.value) < new Date(startInput.value)) {
-        fail("endDate", "Expiry date must be on or after the start date.");
-      }
+    if (Number.isFinite(startDate.getTime()) && Number.isFinite(endDate.getTime()) && startDate > endDate) {
+      fail("endDate", "Expiry date must be on or after the start date.");
     }
 
     return valid;
@@ -625,6 +777,7 @@ function initOfferModal() {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (saveBtn.disabled) return;
     if (!validateForm()) return;
 
     const isEdit = !!idInput.value;
@@ -635,6 +788,8 @@ function initOfferModal() {
       name: nameInput.value.trim(),
       description: descInput.value.trim(),
       applyTo: applyToSelect.value,
+      productId: applyToSelect.value === "product" ? targetSelect.value : null,
+      categoryId: applyToSelect.value === "category" ? targetSelect.value : null,
       discountType: discountTypeSelect.value,
       discountValue: Number(discountValueInput.value),
       startDate: startInput.value,
@@ -655,7 +810,7 @@ function initOfferModal() {
       if (data.success) {
         showToast(isEdit ? "Offer updated." : "Offer created.");
         closeModal();
-        window.refreshOffers?.();
+        reloadOfferPage();
       } else if (data.field && errorEls[data.field]) {
         errorEls[data.field].textContent = data.message;
       } else {
@@ -675,7 +830,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSearchAndFilter();
   initSidebarToggle();
   initActiveSidebar();
-  initToggle();
+  initOfferStatusActions();
   initDeleteButtons();
   initOfferModal();
 });

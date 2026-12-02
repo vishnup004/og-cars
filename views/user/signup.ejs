@@ -119,6 +119,21 @@
           <p class="error-msg">Passwords do not match.</p>
         </div>
 
+        <div class="field" id="referralField">
+          <label for="referralCode">Referral Code <span class="optional-label">(Optional)</span></label>
+          <div class="input-wrap">
+            <input
+              type="text"
+              id="referralCode"
+              name="refferCode"
+              placeholder="Enter referral code"
+              autocomplete="off"
+              maxlength="20"
+            />
+          </div>
+          <p class="error-msg" id="referralError">Enter a valid referral code.</p>
+        </div>
+
          <!-- <a href="/forget" class="forgot">Forgot password?</a> -->
 
         <div class="divider"><span>OR</span></div>
@@ -168,7 +183,12 @@
 
         <button type="submit" class="signup-btn" id="signupBtn">sign up</button>
 
-        <p class="auth-status" id="authStatus"></p>
+        <p
+          class="auth-status <%= typeof message !== 'undefined' && message ? 'error' : '' %>"
+          id="authStatus"
+          role="alert"
+          aria-live="polite"
+        ><%= typeof message !== 'undefined' ? message : '' %></p>
 
         <!-- <p class="terms">
       By creating this account, you agree to our <a href="#" onclick="return false;">Privacy Policy</a> &amp;

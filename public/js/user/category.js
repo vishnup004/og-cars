@@ -133,8 +133,6 @@ grid.addEventListener("click", async (e) => {
     }
     params.set("sort", state.sort);
 
-    console.log("query params : ", `/category?${params.toString()}`);
-
     try {
       const response = await fetch(`/category?${params.toString()}`, {
         headers: {
@@ -164,11 +162,25 @@ grid.addEventListener("click", async (e) => {
       // Display products
       data.products.forEach((product) => {
         const card = document.createElement("div");
+        const regularPriceValue = Number(product.price);
+        const regularPrice = Number.isFinite(regularPriceValue) && regularPriceValue >= 0
+          ? regularPriceValue
+          : 0;
+        const discountPriceValue = Number(product.discountPrice);
+        const hasOffer = product.offerStatus === "active"
+          && product.discountPrice != null
+          && Number.isFinite(discountPriceValue)
+          && discountPriceValue >= 0
+          && discountPriceValue < regularPrice;
+        const priceMarkup = hasOffer
+          ? `<span class="price">₹${discountPriceValue.toLocaleString("en-IN")}</span>
+             <span class="old-price">₹${regularPrice.toLocaleString("en-IN")}</span>`
+          : `<span class="price">₹${regularPrice.toLocaleString("en-IN")}</span>`;
 
         card.className = "product-card";
 
         card.dataset.name = product.productName || "";
-        card.dataset.price = product.price || 0;
+        card.dataset.price = regularPrice;
         card.dataset.category = product.category || "";
 
         card.innerHTML = `
@@ -194,9 +206,7 @@ grid.addEventListener("click", async (e) => {
                         </h3>
 
                         <div class="price-row">
-                            <span class="price">
-                                ₹${Number(product.price || 0).toLocaleString("en-IN")}
-                            </span>
+                            ${priceMarkup}
                         </div>
 
                         <a class="btn btn-view-details" href="/product/${product._id}">

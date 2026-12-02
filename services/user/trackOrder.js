@@ -5,104 +5,147 @@ import { walletTransactionSuccessService } from "./walletService.js";
 import { productModel } from "../../models/product.js";
 import { couponModal } from "../../models/coupon.js";
 
+const roundCurrency = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+
 export const cancelItemTrackOrderService = async (quantity, cancelId, orderId, item, reason) => {
-    let canceledPrice = item.price * quantity;
-    const order = await orderModel.findOne({orderId});
+    const order = await orderModel.findOne({ orderId });
+    const grossCanceled = Number(item.price) * Number(quantity);
+    let canceledPrice = grossCanceled;
 
-    if(order.coupon != null){
-        const usedCoupon = await couponModal.findOne({couponCode : order.coupon});
-
-        let discountAmount = 0;
-        if(usedCoupon.discountType === "percentage"){
-            discountAmount = order.items.reduce((total, item) => {
-                total += item.price
-                return total
-            }, 10) * usedCoupon.discountValue / 100;
-
-            canceledPrice = canceledPrice - discountAmount * quantity;
-        }else if(usedCoupon.discountType === "fixed"){
-            discountAmount = usedCoupon.discountValue
-
-            canceledPrice = canceledPrice - discountAmount * quantity
+    if (order?.coupon) {
+        const usedCoupon = await couponModal.findOne({ couponCode: order.coupon }).lean();
+        if (usedCoupon) {
+            const orderSubtotal = (order.items || []).reduce(
+                (sum, line) => sum + Number(line.price || 0) * Number(line.quantity || 0),
+                0
+            );
+            if (usedCoupon.discountType === "percentage") {
+                const pct = Math.min(Number(usedCoupon.discountValue) || 0, 100);
+                canceledPrice = grossCanceled * (1 - pct / 100);
+            } else if (usedCoupon.discountType === "fixed" && orderSubtotal > 0) {
+                const fixedShare = (Math.min(Number(usedCoupon.discountValue) || 0, orderSubtotal) * grossCanceled) / orderSubtotal;
+                canceledPrice = grossCanceled - fixedShare;
+            }
         }
     }
+
+    canceledPrice = roundCurrency(Math.max(0, Math.min(canceledPrice, Number(order?.totalAmount ?? canceledPrice))));
 
     const result = await orderModel.updateOne(
         {
             orderId,
-            "items._id" : new mongoose.Types.ObjectId(cancelId)
-        }, {
-            $inc : {
-                "items.$.quantity" : -quantity,
-                totalAmount : -canceledPrice
+            "items._id": new mongoose.Types.ObjectId(cancelId)
+        },
+        {
+            $inc: {
+                "items.$.quantity": -quantity,
+                totalAmount: -canceledPrice
             },
-
-            $push : { 
-                cancelItems : {
-                    productId : cancelId, 
+            $push: {
+                cancelItems: {
+                    productId: item.productId,
                     quantity,
-                    reason, 
+                    reason
                 }
             }
-        });
+        }
+    );
 
-        const productResult = await productModel.updateOne(
-            {
-                _id : item.productId,
-                variant : {
-                    $elemMatch : {
-                        color : item.color,
-                        scale : item.scale,
-                    }
+    await productModel.updateOne(
+        {
+            _id: item.productId,
+            variant: {
+                $elemMatch: {
+                    color: item.color,
+                    scale: item.scale
                 }
+            }
+        },
+        {
+            $inc: { "variant.$.stock": quantity }
+        }
+    );
 
-            }, {
-            $inc : {
-                "variant.$.stock" : quantity
-            }}
-        )
-    return result;
-} 
+    return { result, canceledPrice };
+};
 
 export const updateOrderStatusCanceled = async (orderId) => {
-    await orderModel.updateOne({orderId : orderId}, {
-        $set : {orderStatus : "CANCELLED"}
-    })
-}
+    await orderModel.updateOne(
+        { orderId },
+        { $set: { orderStatus: "CANCELLED" } }
+    );
+};
 
-export const cancelAllitemsService = async (orderId, userId) => {
-    const order = await orderModel.findOne({userId, orderId})
-    const result = await orderModel.updateOne({userId , orderId } , {
-        $set : {orderStatus : "CANCELLED"},
-        $push : {
-            cancelItems : order.items
-        }
-    });
+export const cancelAllitemsService = async (orderId, userId, reason = "Order cancelled") => {
+    const order = await orderModel.findOneAndUpdate(
+        {
+            userId,
+            orderId,
+            orderStatus: { $nin: ["CANCELLED", "DELIVERED"] }
+        },
+        {
+            $set: { orderStatus: "CANCELLED" }
+        },
+        { returnDocument: "before" }
+    );
 
-    if(order.paymentMethod === "wallet" || order.paymentMethod === "razorpay"){
-        await walletModel.updateOne({userId}, {
-            $inc : {
-                balance : order.totalAmount
-            }
-        });
-
-        // await walletTransactionSuccessService(userId,order.totalAmount, orderId, "Canceled Order")
+    if (!order) {
+        return null;
     }
 
-    for(let product of order.items){
-        const result = await productModel.updateOne({
-            _id : product.productId,
-            variant : {
-                $elemMatch : {
-                    color : product.color,
-                    scale : product.scale,
+    const activeItems = (order.items || []).filter((item) => Number(item.quantity) > 0);
+    if (activeItems.length > 0) {
+        await orderModel.updateOne(
+            { _id: order._id },
+            {
+                $push: {
+                    cancelItems: {
+                        $each: activeItems.map((item) => ({
+                            productId: item.productId,
+                            quantity: item.quantity,
+                            reason: reason || "Order cancelled"
+                        }))
+                    }
                 }
             }
-        }, {
-            $inc : {
-                "variant.$.stock" : product.quantity
-            }
-        })
+        );
     }
-    return result;
-}
+
+    if ((order.paymentMethod === "wallet" || order.paymentMethod === "razorpay") && Number(order.totalAmount) > 0) {
+        await walletModel.updateOne(
+            { userId },
+            {
+                $inc: { balance: Number(order.totalAmount) },
+                $setOnInsert: { status: "ACTIVE" }
+            },
+            { upsert: true }
+        );
+
+        await walletTransactionSuccessService(
+            userId,
+            Number(order.totalAmount),
+            orderId,
+            `Refund for cancelled order ${orderId}`,
+            "CREDIT"
+        );
+    }
+
+    for (const product of activeItems) {
+        await productModel.updateOne(
+            {
+                _id: product.productId,
+                variant: {
+                    $elemMatch: {
+                        color: product.color,
+                        scale: product.scale
+                    }
+                }
+            },
+            {
+                $inc: { "variant.$.stock": product.quantity }
+            }
+        );
+    }
+
+    return order;
+};

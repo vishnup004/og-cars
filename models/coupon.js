@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { type } from "os";
 
 const couponSchema = new mongoose.Schema({
     couponCode : {
@@ -81,7 +80,7 @@ const couponSchema = new mongoose.Schema({
       default : false
     }
 }, {
-    timesTamps : true,
+    timestamps : true,
 })
 
 export const couponModal = mongoose.model("coupon", couponSchema)

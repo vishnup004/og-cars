@@ -38,7 +38,7 @@ function showToast(message, type = "error", actionHTML = "") {
   if (actionHTML) {
     const action = document.createElement("a");
     action.className = "toast-action";
-    action.href = "/cart";
+    action.href = "/mainCart";
     action.textContent = "VIEW CART";
     toast.appendChild(action);
   }
@@ -103,6 +103,108 @@ if (zoomContainer && mainImg) {
     });
   }
 
+  // ---------- Variant & Stock Helpers ----------
+  function getSelectedVariant() {
+    const container = document.querySelector(".pdp-color-row");
+    if (!container) return null;
+    let variants = [];
+    try {
+      variants = JSON.parse(container.dataset.variants || "[]");
+    } catch {
+      variants = [];
+    }
+
+    const activeColorSwatch = document.querySelector(".pdp-color-swatch.active");
+    const activeScalePill = document.querySelector(".pdp-pill[data-scale].active:not([hidden])") ||
+                            document.querySelector(".pdp-pill[data-scale].active");
+
+    const selectedColor = activeColorSwatch ? activeColorSwatch.dataset.color : null;
+    const selectedScale = activeScalePill ? activeScalePill.dataset.scale : null;
+
+    if (!variants.length) return null;
+
+    return variants.find((v) => {
+      const matchColor = !selectedColor || String(v.color || "").trim().toLowerCase() === String(selectedColor).trim().toLowerCase();
+      const matchScale = !selectedScale || String(v.scale || "").trim().toLowerCase() === String(selectedScale).trim().toLowerCase();
+      return matchColor && matchScale;
+    }) || null;
+  }
+
+  function getVariantStock(variant) {
+    if (!variant || variant.stock == null) return 0;
+    const s = Number(variant.stock);
+    return Number.isFinite(s) ? s : 0;
+  }
+
+  function updateStockUI() {
+    const selectedVariant = getSelectedVariant();
+    const stock = getVariantStock(selectedVariant);
+    const isOutOfStock = !selectedVariant || stock <= 0;
+
+    const addCartBtn = document.getElementById("pdp-add-cart");
+    const buyNowBtn = document.getElementById("pdp-buy-now");
+    const qtyBox = document.getElementById("pdp-qty-box") || document.querySelector(".pdp-qty-box");
+    const qtyInput = document.getElementById("pdp-qty-input");
+    const qtyMinus = document.getElementById("pdp-qty-minus");
+    const qtyPlus = document.getElementById("pdp-qty-plus");
+
+    if (addCartBtn) {
+      const label = addCartBtn.querySelector(".btn-inner");
+      if (isOutOfStock) {
+        addCartBtn.disabled = true;
+        addCartBtn.classList.add("out-of-stock", "stock-out");
+        addCartBtn.setAttribute("aria-disabled", "true");
+        if (label) {
+          label.textContent = "OUT OF STOCK";
+        }
+      } else {
+        addCartBtn.disabled = false;
+        addCartBtn.classList.remove("out-of-stock", "stock-out");
+        addCartBtn.removeAttribute("aria-disabled");
+        if (label) {
+          label.textContent = "ADD TO CART";
+        }
+      }
+    }
+
+    if (buyNowBtn) {
+      buyNowBtn.disabled = isOutOfStock;
+      if (isOutOfStock) {
+        buyNowBtn.classList.add("out-of-stock", "stock-out");
+        buyNowBtn.setAttribute("aria-disabled", "true");
+      } else {
+        buyNowBtn.classList.remove("out-of-stock", "stock-out");
+        buyNowBtn.removeAttribute("aria-disabled");
+      }
+    }
+
+    if (qtyBox) {
+      if (isOutOfStock) {
+        qtyBox.classList.add("disabled");
+        if (qtyInput) qtyInput.disabled = true;
+        if (qtyMinus) qtyMinus.disabled = true;
+        if (qtyPlus) qtyPlus.disabled = true;
+      } else {
+        qtyBox.classList.remove("disabled");
+        if (qtyInput) {
+          qtyInput.disabled = false;
+          const maxAllowed = Math.min(MAX_PRODUCT_QTY, Math.max(1, stock));
+          qtyInput.max = maxAllowed;
+          if (Number(qtyInput.value) > maxAllowed) {
+            qtyInput.value = maxAllowed;
+          }
+        }
+        if (qtyMinus) qtyMinus.disabled = false;
+        if (qtyPlus) qtyPlus.disabled = false;
+      }
+    }
+  }
+
+  const qtyInput = document.getElementById("pdp-qty-input");
+  const qtyMinus = document.getElementById("pdp-qty-minus");
+  const qtyPlus = document.getElementById("pdp-qty-plus");
+  const MAX_PRODUCT_QTY = 5;
+
   // ---------- Color Swatches ----------
   document.querySelectorAll(".pdp-color-swatch").forEach((swatch) => {
     swatch.addEventListener("click", () => {
@@ -113,15 +215,36 @@ if (zoomContainer && mainImg) {
 
       const variants = JSON.parse(document.querySelector(".pdp-color-row")?.dataset.variants || "[]");
       const allowedScales = variants
-        .filter((variant) => variant.color === swatch.dataset.color)
+        .filter((variant) => String(variant.color).trim().toLowerCase() === String(swatch.dataset.color).trim().toLowerCase())
         .map((variant) => variant.scale);
+
       const scaleButtons = document.querySelectorAll(".pdp-pill[data-scale]");
       scaleButtons.forEach((button) => {
-        button.hidden = !allowedScales.includes(button.dataset.scale);
+        const isAllowed = allowedScales.includes(button.dataset.scale);
+        button.hidden = !isAllowed;
         button.classList.remove("active");
+
+        if (isAllowed) {
+          const matchV = variants.find(
+            (v) => String(v.color).trim().toLowerCase() === String(swatch.dataset.color).trim().toLowerCase() &&
+                   String(v.scale).trim().toLowerCase() === String(button.dataset.scale).trim().toLowerCase()
+          );
+          const vStock = matchV && matchV.stock != null ? Number(matchV.stock) : 0;
+          if (vStock <= 0) {
+            button.classList.add("out-of-stock");
+          } else {
+            button.classList.remove("out-of-stock");
+          }
+        }
       });
+
+      // Prefer first in-stock scale if available, else first visible scale
+      const inStockScale = [...scaleButtons].find((b) => !b.hidden && !b.classList.contains("out-of-stock"));
       const firstAvailableScale = [...scaleButtons].find((button) => !button.hidden);
-      firstAvailableScale?.classList.add("active");
+      const chosenScale = inStockScale || firstAvailableScale;
+      chosenScale?.classList.add("active");
+
+      updateStockUI();
     });
   });
 
@@ -134,14 +257,11 @@ if (zoomContainer && mainImg) {
         .querySelectorAll(".pdp-pill[data-scale]")
         .forEach((p) => p.classList.remove("active"));
       pill.classList.add("active");
+      updateStockUI();
     });
   });
 
   // ---------- Quantity Stepper ----------
-  const qtyInput = document.getElementById("pdp-qty-input");
-  const qtyMinus = document.getElementById("pdp-qty-minus");
-  const qtyPlus = document.getElementById("pdp-qty-plus");
-  const MAX_PRODUCT_QTY = 5;
 
   function getQty() {
     if (!qtyInput) return 1;
@@ -154,10 +274,21 @@ if (zoomContainer && mainImg) {
       qtyInput.value = Math.max(1, getQty() - 1);
     });
     qtyPlus.addEventListener("click", () => {
+      const selectedVariant = getSelectedVariant();
+      const availableStock = selectedVariant ? getVariantStock(selectedVariant) : MAX_PRODUCT_QTY;
+      if (availableStock <= 0) {
+        showToast("This variant is currently out of stock.", "error");
+        return;
+      }
       const currentQty = getQty();
-      if (currentQty >= MAX_PRODUCT_QTY) {
-        qtyInput.value = MAX_PRODUCT_QTY;
-        showToast("You can select up to 5 of this product.", "info");
+      const maxAllowed = Math.min(MAX_PRODUCT_QTY, availableStock);
+      if (currentQty >= maxAllowed) {
+        qtyInput.value = maxAllowed;
+        if (availableStock < MAX_PRODUCT_QTY) {
+          showToast(`Only ${availableStock} item(s) available in stock.`, "info");
+        } else {
+          showToast("You can select up to 5 of this product.", "info");
+        }
         return;
       }
       qtyInput.value = currentQty + 1;
@@ -174,6 +305,9 @@ if (zoomContainer && mainImg) {
     qtyInput.addEventListener("blur", normalizeQty);
   }
 
+  // Initial stock check
+  updateStockUI();
+
   // ---------- Add to Cart / Buy Now ----------
   const addCartBtn = document.getElementById("pdp-add-cart");
   const buyNowBtn = document.getElementById("pdp-buy-now");
@@ -181,7 +315,8 @@ if (zoomContainer && mainImg) {
 
   function getSelectedOptions() {
     const activeColor = document.querySelector(".pdp-color-swatch.active");
-    const activeScale = document.querySelector(".pdp-pill.active");
+    const activeScale = document.querySelector("#scaleOptions .pdp-pill.active:not([hidden])") ||
+                        document.querySelector("#scaleOptions .pdp-pill.active");
 
     return {
       quantity: qtyInput ? getQty() : 1,
@@ -193,7 +328,13 @@ if (zoomContainer && mainImg) {
 
   if (addCartBtn) {
     addCartBtn.addEventListener("click", async () => {
-      if (addCartBtn.disabled) return;
+      const selectedVariant = getSelectedVariant();
+      const stock = getVariantStock(selectedVariant);
+      if (addCartBtn.disabled || stock <= 0 || addCartBtn.classList.contains("out-of-stock")) {
+        showToast("This variant is currently out of stock.", "error");
+        updateStockUI();
+        return;
+      }
       const productId = addCartBtn.dataset.productId;
       const options = getSelectedOptions();
 
@@ -233,7 +374,7 @@ if (zoomContainer && mainImg) {
       } catch (error) {
         console.log("add to cart failed:", error);
       } finally {
-        addCartBtn.disabled = false;
+        updateStockUI();
       }
     });
   }
@@ -242,7 +383,7 @@ if (zoomContainer && mainImg) {
     buyNowBtn.addEventListener("click", () => {
       const productId = buyNowBtn.dataset.productId;
       const options = getSelectedOptions();
-      window.location.href = `/checkout?productId=${encodeURIComponent(
+      window.location.href = `/user/checkout?productId=${encodeURIComponent(
         productId,
       )}&qty=${options.quantity}`;
     });
