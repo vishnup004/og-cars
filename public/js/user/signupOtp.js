@@ -133,6 +133,9 @@ otpBoxes.forEach((box, index) => {
   box.addEventListener('input', () => {
     box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
     clearError();
+    showStatus('', '');
+    syncHiddenField();
+
     if (box.value && index < otpBoxes.length - 1) {
       otpBoxes[index + 1].focus();
     }
