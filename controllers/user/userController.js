@@ -52,6 +52,9 @@ export let signup = async (req, res) => {
         }
 
         const otp = await sendOtpEmail(rawEmail);
+
+        console.log("otp : ", otp);
+
         req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
         req.session.otp = otp;
         req.session.userData = {
@@ -181,6 +184,8 @@ export const verifyEmail = async (req, res) => {
         }
 
         const OTP = await sendOtpEmail(email);
+
+        console.log("varify email otp :" , OTP)
 
         req.session.forgetPassOtp = OTP;
         req.session.varifyEmail = email;
@@ -354,6 +359,8 @@ export const signupResendOtp = async (req, res) => {
         }
 
         const otp = await sendOtpEmail(email);
+
+        console.log("singup resend otp :", otp)
         req.session.otp = otp;
         req.session.otpExpiry = Date.now() + 5 * 60 * 1000;
         return res.redirect("/signupOtp");
@@ -375,6 +382,8 @@ export const forgetPassResendOtp = async (req, res) => {
         }
 
         const otp = await sendOtpEmail(email);
+
+        console.log("forget password resend otp :", otp);
         req.session.forgetPassOtp = otp;
         req.session.forgetPassOtpExpiry = Date.now() + 5 * 60 * 1000;
         req.session.forgetPassOtpVerified = false;
