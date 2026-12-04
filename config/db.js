@@ -4,9 +4,9 @@ import "dotenv/config";
 export const connectDB = async () => {
     try{
     await mongoose.connect(process.env.MONGO_URL);
-    console.log("DB connected SUCCESS")
+    console.log("Mongo Atless connected successfully")
     }catch(error){
-        console.log("DB connected FAILED")
+        console.log("Mongo Atless connection failed")
         console.log(error.message)
     }
 }

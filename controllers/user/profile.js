@@ -95,6 +95,8 @@ export const editProfile = async (req, res) => {
 
         const otp = await sendOtpEmail(email);
 
+        console.log("otp generated for email verification: ", otp);
+
         req.session.changedEmailOtp = otp;
         req.session.emailExp = Date.now() + 5 * 60 * 1000;
         req.session.pendingEmail = email;

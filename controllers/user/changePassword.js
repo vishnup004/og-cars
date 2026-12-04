@@ -70,6 +70,8 @@ export const getOtpPage = async (req, res) => {
         if (!user) return res.redirect("/login");
 
         const otp = await sendOtpEmail(user.email);
+        console.log("change password otp : ", otp);
+
         req.session.otp = otp;
         req.session.expDate = Date.now() + 5 * 60 * 1000;
         req.session.rePassOtpVerified = false;
@@ -151,6 +153,7 @@ export const rePassResendOtp = async (req, res) => {
     try {
         const email = req.session.user.email;
         const otp = await sendOtpEmail(email);
+        console.log("Resent OTP for password reset: ", otp);
 
         req.session.otp = otp;
         req.session.expDate = Date.now() + 5 * 60 * 1000;
