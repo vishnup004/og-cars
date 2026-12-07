@@ -401,7 +401,8 @@
   border-color: rgba(140, 150, 190, 0.3);
 }
 
-.ord-pill-returned {
+.ord-pill-returned,
+.ord-pill-failed {
   color: #f5a99b;
   background: rgba(255, 180, 171, 0.1);
   border-color: rgba(255, 180, 171, 0.28);

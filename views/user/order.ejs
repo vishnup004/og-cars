@@ -113,7 +113,8 @@
           'out for delivery': { key: 'transit', label: 'IN TRANSIT' },
           delivered:  { key: 'delivered', label: 'DELIVERED' },
           returned:   { key: 'returned',  label: 'RETURNED' },
-          cancelled:  { key: 'returned',  label: 'CANCELLED' }
+          cancelled:  { key: 'returned',  label: 'CANCELLED' },
+          failed:     { key: 'failed',    label: 'FAILED' }
         };
         const fmt = (n) => Number(n || 0).toLocaleString('en-IN', {
           minimumFractionDigits: 2,
@@ -126,9 +127,12 @@
         <% if (typeof orders !== 'undefined' && orders && orders.length > 0) { %>
           <% orders.forEach((order) => {
                const hasReturnRequest = order.returnRequest && order.returnRequest.status && order.returnRequest.status !== 'NONE';
-               const st = hasReturnRequest
-                 ? { key: 'returned', label: order.returnRequest.status.replace(/_/g, ' ') }
-                 : (statusMap[String(order.orderStatus || '').toLowerCase()] || { key: 'preparing', label: String(order.status || 'PENDING').toUpperCase() });
+               const isPaymentFailed = String(order.paymentStatus || '').toUpperCase() === 'FAILED' || String(order.orderStatus || '').toUpperCase() === 'FAILED';
+               const st = isPaymentFailed
+                 ? statusMap.failed
+                 : (hasReturnRequest
+                   ? { key: 'returned', label: order.returnRequest.status.replace(/_/g, ' ') }
+                   : (statusMap[String(order.orderStatus || '').toLowerCase()] || { key: 'preparing', label: String(order.status || 'PENDING').toUpperCase() }));
                const first = (order.items && order.items[0]) || {};
                const extra = order.items && order.items.length > 1 ? order.items.length - 1 : 0;
                const name = first.productName || order.productName || 'RC Product';
@@ -136,7 +140,7 @@
                const sub = first.description || '';
                const shortId = order.orderId || String(order._id).slice(-8).toUpperCase();
           %>
-            <article class="ord-card glass-card <%= st.key === 'returned' ? 'is-muted' : '' %>"
+            <article class="ord-card glass-card <%= (st.key === 'returned' || st.key === 'failed') ? 'is-muted' : '' %>"
                      data-status="<%= st.key %>"
                      data-search="<%= (shortId + ' ' + name).toLowerCase() %>">
 

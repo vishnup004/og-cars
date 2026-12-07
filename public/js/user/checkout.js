@@ -959,6 +959,10 @@ document.addEventListener("DOMContentLoaded", () => {
               const result = await verify.json();
 
               if(!verify.ok || !result.success) {
+                if (result?.redirect) {
+                  window.location.href = result.redirect;
+                  return;
+                }
                 throw new Error(
                   result.message || "Payment verification failed. Please contact support."
                 )
@@ -978,10 +982,26 @@ document.addEventListener("DOMContentLoaded", () => {
           },
         });
 
-        rzp.on("payment.failed", (resp) => {
-          // notify(resp.error?.description || "Payment failed", "error");
-          window.location.href = "/user/paymentFailed"
-          resetPayBtn();
+        rzp.on("payment.failed", async (resp) => {
+          const failedOrderId = resp?.error?.metadata?.order_id || orderData.orderId;
+          const failedPaymentId = resp?.error?.metadata?.payment_id || null;
+          try {
+            await fetch("/user/checkout/payment-failed", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+              },
+              body: JSON.stringify({
+                orderId: orderData.orderId,
+                razorpay_order_id: failedOrderId,
+                razorpay_payment_id: failedPaymentId,
+              }),
+            });
+          } catch (err) {
+            console.error("Failed to record failed payment:", err);
+          }
+          window.location.href = `/user/paymentFailed?orderId=${encodeURIComponent(orderData.orderId)}`;
         });
 
         rzp.open();

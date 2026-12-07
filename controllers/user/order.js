@@ -13,6 +13,25 @@ import { walletTransactionSuccessService } from "../../services/user/walletServi
 
 const TAX_AMOUNT = 10;
 
+async function decrementOrderStock(items) {
+    for (const item of items) {
+        await productModel.updateOne(
+            {
+                _id: item.productId,
+                variant: {
+                    $elemMatch: {
+                        color: item.color,
+                        scale: item.scale
+                    }
+                }
+            },
+            {
+                $inc: { "variant.$.stock": -item.quantity }
+            }
+        );
+    }
+}
+
 async function buildValidatedOrderItems(cartItems) {
     let subtotal = 0;
     const resolvedItems = [];
@@ -103,7 +122,13 @@ export const getOrderPage = async (req, res) => {
     try {
         const userId = req.session.user.id;
         const orders = await orderModel
-            .find({ userId, orderStatus: { $ne: "PENDING" } })
+            .find({
+                userId,
+                $or: [
+                    { orderStatus: { $ne: "PENDING" } },
+                    { paymentStatus: "FAILED" }
+                ]
+            })
             .sort({ createdAt: -1 });
 
         return res.render("user/order", {
@@ -340,10 +365,14 @@ export const verifyRazorpayPayment = async (req, res) => {
         }
 
         if (!razorpay_payment_id || !razorpay_signature || !process.env.RAZORPAY_KEY_SECRET) {
+            await orderModel.updateOne(
+                { _id: order._id, paymentStatus: "PENDING" },
+                { $set: { paymentStatus: "FAILED", orderStatus: "FAILED" } }
+            );
             return res.status(400).json({
                 success: false,
                 message: "Payment verification details missing",
-                redirect: "/user/paymentFailed"
+                redirect: `/user/paymentFailed?orderId=${encodeURIComponent(order.orderId)}`
             });
         }
 
@@ -353,25 +382,46 @@ export const verifyRazorpayPayment = async (req, res) => {
             .digest("hex");
 
         if (generatedSignature !== razorpay_signature) {
+            await orderModel.updateOne(
+                { _id: order._id, paymentStatus: "PENDING" },
+                { $set: { paymentStatus: "FAILED", orderStatus: "FAILED" } }
+            );
             return res.status(400).json({
                 success: false,
                 message: "Payment verification failed",
-                redirect: "/user/paymentFailed"
+                redirect: `/user/paymentFailed?orderId=${encodeURIComponent(order.orderId)}`
             });
         }
 
-        order.razorpayPaymentId = razorpay_payment_id;
-        order.razorpaySignature = razorpay_signature;
-        order.paymentStatus = "PAID";
-        order.orderStatus = "PROCESSING";
-        await order.save();
+        const updatedOrder = await orderModel.findOneAndUpdate(
+            { _id: order._id, userId, paymentStatus: { $ne: "PAID" } },
+            {
+                $set: {
+                    razorpayPaymentId: razorpay_payment_id,
+                    razorpaySignature: razorpay_signature,
+                    paymentStatus: "PAID",
+                    orderStatus: "PROCESSING"
+                }
+            },
+            { returnDocument: "after" }
+        );
 
+        if (!updatedOrder) {
+            return res.status(200).json({
+                success: true,
+                message: "Payment already verified",
+                orderId: order.orderId,
+                redirect: `/user/orderSuccess/${encodeURIComponent(order.orderId)}`
+            });
+        }
+
+        await decrementOrderStock(updatedOrder.items);
         await cartModel.findOneAndUpdate({ userId }, { $set: { items: [] } });
 
         return res.status(200).json({
             success: true,
             message: "Payment verified successfully",
-            orderId: order.orderId,
+            orderId: updatedOrder.orderId,
             redirect: `/user/orderSuccess/${encodeURIComponent(orderId)}`
         });
     } catch (error) {
@@ -384,19 +434,97 @@ export const verifyRazorpayPayment = async (req, res) => {
     }
 };
 
+export const markRazorpayPaymentFailed = async (req, res) => {
+    try {
+        const userId = req.session.user.id;
+        const { orderId, razorpay_order_id, razorpay_payment_id } = req.body || {};
+        const targetOrderId = razorpay_order_id || orderId;
+
+        if (!targetOrderId) {
+            return res.status(400).json({ success: false, message: "Order ID is required" });
+        }
+
+        const updateFields = {
+            paymentStatus: "FAILED",
+            orderStatus: "FAILED"
+        };
+        if (razorpay_payment_id) {
+            updateFields.razorpayPaymentId = razorpay_payment_id;
+        }
+
+        const order = await orderModel.findOneAndUpdate(
+            {
+                userId,
+                orderId: targetOrderId,
+                paymentMethod: "razorpay",
+                paymentStatus: "PENDING"
+            },
+            { $set: updateFields },
+            { returnDocument: "after" }
+        );
+
+        if (!order) {
+            const existing = await orderModel.findOne({ userId, orderId: targetOrderId });
+            if (!existing) {
+                return res.status(404).json({ success: false, message: "Order not found" });
+            }
+            return res.json({
+                success: true,
+                message: "Order status already recorded",
+                orderId: existing.orderId
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Failed order recorded",
+            orderId: order.orderId
+        });
+    } catch (error) {
+        console.error("markRazorpayPaymentFailed error:", error);
+        return res.status(500).json({ success: false, message: "Unable to record failed payment" });
+    }
+};
+
+export const getPaymentFailedPage = async (req, res) => {
+    try {
+        const orderId = String(req.query.orderId || "").trim();
+        const order = orderId
+            ? await orderModel.findOne({ orderId, userId: req.session.user.id })
+            : null;
+
+        return res.render("user/paymentFailed", {
+            orderId: order?.orderId || orderId || "",
+            totalAmount: order?.totalAmount ?? null
+        });
+    } catch (error) {
+        console.error("getPaymentFailedPage error:", error);
+        return res.render("user/paymentFailed");
+    }
+};
+
 export const getSerchOrderDetails = async (req, res) => {
     try {
         const search = String(req.query.search || "").trim();
         const query = {
             userId: req.session.user.id,
-            orderStatus: { $ne: "PENDING" }
+            $and: [
+                {
+                    $or: [
+                        { orderStatus: { $ne: "PENDING" } },
+                        { paymentStatus: "FAILED" }
+                    ]
+                }
+            ]
         };
         if (search) {
             const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            query.$or = [
-                { orderId: { $regex: escaped, $options: "i" } },
-                { "items.productName": { $regex: escaped, $options: "i" } }
-            ];
+            query.$and.push({
+                $or: [
+                    { orderId: { $regex: escaped, $options: "i" } },
+                    { "items.productName": { $regex: escaped, $options: "i" } }
+                ]
+            });
         }
 
         const searchResult = await orderModel.find(query).sort({ createdAt: -1 });
@@ -643,22 +771,7 @@ export const createWalletOrder = async (req, res) => {
             "DEBIT"
         );
 
-        for (const item of validation.resolvedItems) {
-            await productModel.updateOne(
-                {
-                    _id: item.productId,
-                    variant: {
-                        $elemMatch: {
-                            color: item.color,
-                            scale: item.scale
-                        }
-                    }
-                },
-                {
-                    $inc: { "variant.$.stock": -item.quantity }
-                }
-            );
-        }
+        await decrementOrderStock(validation.resolvedItems);
 
         cart.items = [];
         await cart.save();

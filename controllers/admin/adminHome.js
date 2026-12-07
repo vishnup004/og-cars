@@ -80,7 +80,8 @@ const escapeCsvValue = (value) => {
 export const salesReportController = async (req, res) => {
     try {
         const orders = await orderModel.find({
-            orderStatus: { $nin: ["PENDING", "CANCELLED"] }
+            orderStatus: { $nin: ["PENDING", "CANCELLED", "FAILED"] },
+            paymentStatus: { $ne: "FAILED" }
         }).sort({ createdAt: -1 }).lean();
 
         let totalSales = 0;

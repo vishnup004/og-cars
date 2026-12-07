@@ -58,6 +58,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function getStatus(order) {
+        if (
+            String(order.paymentStatus || "").toUpperCase() === "FAILED" ||
+            String(order.orderStatus || "").toUpperCase() === "FAILED"
+        ) {
+            return {
+                key: "failed",
+                label: "FAILED"
+            };
+        }
+
         if (order.returnRequest?.status && order.returnRequest.status !== "NONE") {
             return {
                 key: "returned",
@@ -97,6 +107,10 @@ document.addEventListener("DOMContentLoaded", () => {
             cancelled: {
                 key: "returned",
                 label: "CANCELLED"
+            },
+            failed: {
+                key: "failed",
+                label: "FAILED"
             }
         };
 
@@ -126,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const card = document.createElement("article");
 
         card.className = `ord-card glass-card ${
-            status.key === "returned" ? "is-muted" : ""
+            status.key === "returned" || status.key === "failed" ? "is-muted" : ""
         }`;
 
         card.dataset.status = status.key;

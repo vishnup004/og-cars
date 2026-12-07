@@ -24,7 +24,8 @@ const order = mongoose.Schema({
             "PROCESSING", 
             "SHIPPED", 
             "DELIVERED", 
-            "CANCELLED" 
+            "CANCELLED",
+            "FAILED"
         ], 
         default: "PENDING" 
     },

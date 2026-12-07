@@ -14,7 +14,7 @@ import { productPage, addToCart } from "../../controllers/user/product.js";
 import { getCartItmes, getCartSuggestions, cartItemRemove, getCartMainPage, cartDrawerItemRemove, cartDrawerUpdate, updateQuantityMainCart } from "../../controllers/user/cart.js";
 import { getWishlist, getWishlistCount, addWishlist, deleteWishlistItem } from "../../controllers/user/whishlist.js";
 import { getCheckoutPage } from "../../controllers/user/checkout.js";
-import { getOrderPage, createCODorder, getSuccessOrderPage, orderCanceled, getSerchOrderDetails, returnEntireOrder, verifyRazorpayPayment, createRazorpayOrder, createWalletOrder } from "../../controllers/user/order.js";
+import { getOrderPage, createCODorder, getSuccessOrderPage, orderCanceled, getSerchOrderDetails, returnEntireOrder, verifyRazorpayPayment, createRazorpayOrder, createWalletOrder, markRazorpayPaymentFailed, getPaymentFailedPage } from "../../controllers/user/order.js";
 import { getTrackOrderPage, cancelItemTrackOrder, cancelAllItems } from "../../controllers/user/trackOrder.js";
 import { downloadInvoice } from "../../controllers/user/pdfController.js";
 import { downloadReturnInvoice } from "../../controllers/user/returnInvoice.js";
@@ -170,6 +170,7 @@ router.get("/user/order/invoice/:id", isAuth, downloadInvoice);
 router.get("/user/order/return-invoice/:id", isAuth, downloadReturnInvoice);
 
 router.post("/user/checkout/verify-payment", isAuth, verifyRazorpayPayment);
+router.post("/user/checkout/payment-failed", isAuth, markRazorpayPaymentFailed);
 
 router.get("/user/wellet", isAuth, getWallet);
 router.get("/user/wallet", isAuth, getWallet);
@@ -179,6 +180,6 @@ router.post("/user/wallet/topup/verify", isAuth, verifyTopup);
 router.post("/user/wallet/topup/failed", isAuth, failedTopup);
 
 router.get("/refer-earn", isAuth, getRefferAndEarnPaga);
-router.get("/user/paymentFailed", isAuth, (req, res) => res.render("user/paymentFailed"));
+router.get("/user/paymentFailed", isAuth, getPaymentFailedPage);
 
 export default router;

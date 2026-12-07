@@ -23,6 +23,7 @@
   const orderStatusLabel = currentStatus.replace(/_/g, " ");
 
   const isOrderCancelled = currentStatus === "CANCELLED";
+  const isOrderFailed = currentStatus === "FAILED" || String(order.paymentStatus || "").toUpperCase() === "FAILED";
   const isOrderDelivered = currentStatus === "DELIVERED";
   const returnStatus = order.returnRequest?.status || "NONE";
   const isReturnRequested = returnStatus !== "NONE";
@@ -38,7 +39,7 @@
   const returnTrackingStatus = returnStatus;
   const returnStatusLabel = returnTrackingStatus.replace(/_/g, " ");
 
-  const isOrderActive = !isOrderCancelled && !isOrderDelivered;
+  const isOrderActive = !isOrderCancelled && !isOrderDelivered && !isOrderFailed;
   const trackingStages = [
     {
       status: "PENDING",
@@ -121,10 +122,10 @@
           </h1>
         </div>
         <div class="tr-header-actions">
-          <div class="tr-status-pill <%= isOrderCancelled ? 'cancelled' : (isReturnRequested ? 'return-requested' : (isOrderDelivered ? 'delivered' : 'active')) %>"
-               aria-label="<%= isReturnRequested ? 'Return status: ' + returnStatusLabel : 'Order status: ' + orderStatusLabel %>">
-            <span class="material-symbols-outlined"><%= isOrderCancelled ? "cancel" : (isReturnRequested ? "assignment_return" : (isOrderDelivered ? "task_alt" : "local_shipping")) %></span>
-            <span><%= isReturnRequested ? returnStatusLabel : orderStatusLabel %></span>
+          <div class="tr-status-pill <%= (isOrderCancelled || isOrderFailed) ? 'cancelled' : (isReturnRequested ? 'return-requested' : (isOrderDelivered ? 'delivered' : 'active')) %>"
+               aria-label="<%= isOrderFailed ? 'Order status: FAILED' : (isReturnRequested ? 'Return status: ' + returnStatusLabel : 'Order status: ' + orderStatusLabel) %>">
+            <span class="material-symbols-outlined"><%= isOrderFailed ? "error" : (isOrderCancelled ? "cancel" : (isReturnRequested ? "assignment_return" : (isOrderDelivered ? "task_alt" : "local_shipping"))) %></span>
+            <span><%= isOrderFailed ? "FAILED" : (isReturnRequested ? returnStatusLabel : orderStatusLabel) %></span>
           </div>
           <% if (isOrderDelivered) { %>
             <button type="button" class="download-invoice-btn" data-order-id="<%= orderId %>">
@@ -171,7 +172,7 @@
         const heroExtra = heroItems.length - 1;
         
         %>
-        <div class="co-step-card glass-card tr-hero <%= isOrderCancelled ? 'tr-hero-cancelled' : '' %>">
+        <div class="co-step-card glass-card tr-hero <%= (isOrderCancelled || isOrderFailed) ? 'tr-hero-cancelled' : '' %>">
         <div class="tr-hero-text">
             <h2 class="tr-hero-title">
             <%= heroFirst %>
@@ -179,13 +180,15 @@
                 <span class="tr-hero-more">+<%= heroExtra %> MORE</span>
             <% } %>
             </h2>
-            <p class="tr-hero-desc"><%= isOrderCancelled
+            <p class="tr-hero-desc"><%= isOrderFailed
+              ? "Payment for this order failed. No stock was deducted and this order will not be processed."
+              : (isOrderCancelled
               ? "This order has been cancelled and will not be shipped. Cancellation actions are no longer available."
               : (isReturnRequested
                 ? "Your return request has been received. Follow its progress in the return tracking timeline below."
                 : (isOrderDelivered
                   ? "Your order has been delivered. You can download the invoice or start a return below."
-                  : trackingStages[activeTrackingStage].description)) %></p>
+                  : trackingStages[activeTrackingStage].description))) %></p>
         </div>
         </div>
 
@@ -206,7 +209,20 @@
             <!-- Step states: "done", "current", or "upcoming". -->
             <ol class="tr-timeline">
 
-              <% if (isOrderCancelled) { %>
+              <% if (isOrderFailed) { %>
+              <li class="tr-step cancelled current">
+                <span class="tr-step-node">
+                  <span class="material-symbols-outlined">close</span>
+                </span>
+                <div class="tr-step-content">
+                  <div class="tr-step-top">
+                    <h3 class="tr-step-title">Payment Failed</h3>
+                    <span class="tr-step-date"><%= order.updatedAt ? new Date(order.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "" %></span>
+                  </div>
+                  <p class="tr-step-desc">Your payment could not be completed. This order was not placed.</p>
+                </div>
+              </li>
+              <% } else if (isOrderCancelled) { %>
               <li class="tr-step done">
                 <span class="tr-step-node">
                   <span class="material-symbols-outlined">check</span>
@@ -371,7 +387,7 @@
                 <span class="co-item-tag" data-item-qty-tag>QTY: <%= item.quantity %></span>
               </div>
               <div class="co-item-pricing tr-item-pricing">
-                <span class="co-item-final-price <%= isOrderCancelled ? 'tr-cancelled-amount' : '' %>" data-item-price-display>₹<%= Number(item.price || 0).toLocaleString("en-IN") %></span>
+                <span class="co-item-final-price <%= (isOrderCancelled || isOrderFailed) ? 'tr-cancelled-amount' : '' %>" data-item-price-display>₹<%= Number(item.price || 0).toLocaleString("en-IN") %></span>
                 <% if (isOrderDelivered && isReturnRequested) { %>
                   <button type="button" class="tr-return-item-btn" disabled>
                     <span class="material-symbols-outlined" aria-hidden="true">assignment_return</span>
@@ -389,6 +405,8 @@
                           aria-label="Cancel <%= item.productName %>">
                     Cancel item
                   </button>
+                <% } else if (isOrderFailed) { %>
+                  <span class="tr-item-cancelled-label">Payment failed</span>
                 <% } else if (isOrderCancelled) { %>
                   <span class="tr-item-cancelled-label">Order cancelled</span>
                 <% } %>

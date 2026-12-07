@@ -51,10 +51,10 @@ export const cancelItemTrackOrder = async (req, res) => {
             return res.status(404).json({ success: false, message: "Order not found." });
         }
 
-        if (["DELIVERED", "CANCELLED"].includes(order.orderStatus)) {
+        if (["DELIVERED", "CANCELLED", "FAILED"].includes(order.orderStatus) || order.paymentStatus === "FAILED") {
             return res.status(409).json({
                 success: false,
-                message: `Cannot cancel items on a ${order.orderStatus.toLowerCase()} order.`
+                message: `Cannot cancel items on a ${order.paymentStatus === "FAILED" ? "failed" : order.orderStatus.toLowerCase()} order.`
             });
         }
 

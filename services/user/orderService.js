@@ -43,6 +43,10 @@ export const createCODorderService = async (
         paymentMethod
     });
 
+    if (!res) {
+        return null;
+    }
+
     for (const item of normalizedItems) {
         await productModel.updateOne(
             {
@@ -105,23 +109,6 @@ export const createRazorpayOrderService = async (
 
     if (!result) {
         return null;
-    }
-
-    for (const item of orderItems) {
-        await productModel.updateOne(
-            {
-                _id: item.productId,
-                variant: {
-                    $elemMatch: {
-                        color: item.color,
-                        scale: item.scale
-                    }
-                }
-            },
-            {
-                $inc: { "variant.$.stock": -item.quantity }
-            }
-        );
     }
 
     return result;

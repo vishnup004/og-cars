@@ -81,7 +81,8 @@ export const cancelAllitemsService = async (orderId, userId, reason = "Order can
         {
             userId,
             orderId,
-            orderStatus: { $nin: ["CANCELLED", "DELIVERED"] }
+            orderStatus: { $nin: ["CANCELLED", "DELIVERED", "FAILED"] },
+            paymentStatus: { $ne: "FAILED" }
         },
         {
             $set: { orderStatus: "CANCELLED" }
