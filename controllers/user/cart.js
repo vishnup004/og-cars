@@ -237,14 +237,12 @@ export const cartDrawerUpdate = async (req, res) => {
         }
 
         const quantityLimit = 5;
-        const itemsQuantity = cart?.items.reduce((total, entry) => total + Number(entry.quantity), 0) ?? 0;
-        const totalQuantity = itemsQuantity - Number(item.quantity) + qty;
 
-        if (totalQuantity > quantityLimit) {
+        if (qty > quantityLimit) {
             return res.json({
                 success: false,
                 code: "CART_LIMIT",
-                message: "Purchase limit reached"
+                message: `Maximum ${quantityLimit} quantity allowed per product`
             });
         }
 
@@ -296,14 +294,12 @@ export const updateQuantityMainCart = async (req, res) => {
             return res.json({ success: false, message: "Quantity greater than stock" });
         }
 
-        const currentTotal = cart.items.reduce((total, cartItem) => total + Number(cartItem.quantity), 0);
-        const newTotal = currentTotal - Number(item.quantity) + newQuantity;
         const MAXQTY = 5;
 
-        if (newTotal > MAXQTY) {
+        if (newQuantity > MAXQTY) {
             return res.json({
                 success: false,
-                message: "Maximum 5 items allowed in cart"
+                message: `Maximum ${MAXQTY} quantity allowed per product`
             });
         }
 

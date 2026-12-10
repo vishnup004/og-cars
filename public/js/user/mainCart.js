@@ -51,6 +51,51 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---------- State ----------
   let cart = [];
 
+  function showToast(message, type = "warning") {
+    if (typeof window.showToast === "function") {
+      window.showToast(message, type);
+      return;
+    }
+
+    let container = document.getElementById("toast-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "toast-container";
+      container.setAttribute("role", "status");
+      container.setAttribute("aria-live", "polite");
+      document.body.appendChild(container);
+    }
+
+    const icons = { error: "error", success: "check_circle", info: "info", warning: "warning" };
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+
+    const icon = document.createElement("span");
+    icon.className = "material-symbols-outlined toast-icon";
+    icon.textContent = icons[type] || "info";
+
+    const text = document.createElement("span");
+    text.className = "toast-text";
+    text.textContent = message;
+
+    const close = document.createElement("button");
+    close.className = "toast-close";
+    close.setAttribute("aria-label", "Dismiss");
+    close.innerHTML = '<span class="material-symbols-outlined">close</span>';
+
+    const dismiss = () => {
+      clearTimeout(timer);
+      toast.classList.remove("show");
+      setTimeout(() => toast.remove(), 250);
+    };
+    close.addEventListener("click", dismiss);
+
+    toast.append(icon, text, close);
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("show"));
+    const timer = setTimeout(dismiss, 4500);
+  }
+
   const DEMO_CART = [
     {
       _id: "demo-1",
@@ -97,14 +142,17 @@ document.addEventListener("DOMContentLoaded", () => {
     itemsEl.hidden = isEmpty;
     if (tableHead) tableHead.hidden = isEmpty;
 
-    const totalQuantity = getTotalQuantity();
-
     cart.forEach((item) => {
       const row = document.createElement("div");
       row.className = "cart-row";
       row.dataset.id = item._id;
       const itemPrice = getItemPrice(item);
       const oldPrice = itemPrice < Number(item.price) ? item.price : null;
+      const stock = Number(item.stock ?? 0);
+      const qty = Number(item.quantity || 0);
+      const isOutOfStock = stock <= 0;
+      const atStockLimit = !isOutOfStock && qty >= stock;
+      const atLimit = isOutOfStock || atStockLimit || qty >= MAX_QTY;
 
       row.innerHTML = `
         <div class="cart-product">
@@ -131,8 +179,8 @@ document.addEventListener("DOMContentLoaded", () => {
       <span class="material-symbols-outlined">remove</span>
     </button>
     <span class="qty-value" aria-live="polite">${item.quantity}</span>
-    <button class="qty-btn" data-action="increase" aria-label="Increase quantity"
-            ${totalQuantity >= MAX_QTY || Number(item.quantity) >= Number(item.stock || 0) ? "disabled" : ""}>
+    <button class="qty-btn${atLimit ? " is-limit" : ""}" data-action="increase" aria-label="Increase quantity"
+            aria-disabled="${atLimit ? "true" : "false"}">
       <span class="material-symbols-outlined">add</span>
     </button>
   </div>
@@ -203,13 +251,14 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       body: JSON.stringify({ quantity }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    if (!data.success) throw new Error(data.message || "Quantity update failed");
-    return true;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      return { ok: false, message: data.message || `Quantity update failed (HTTP ${res.status})` };
+    }
+    return { ok: true };
   } catch (err) {
     console.warn("Could not sync quantity:", err.message);
-    return false;
+    return { ok: false, message: err.message || "Unable to update quantity" };
   }
 }
 
@@ -239,6 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (action === "increase" || action === "decrease") {
 
   const previous = Number(item.quantity);
+  const stock = Number(item.stock || 0);
 
   const next =
     action === "increase"
@@ -247,21 +297,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Quantity cannot become less than 1
   if (next < 1) return;
-  if (action === "increase" && next > Number(item.stock || 0)) return;
 
-  const currentTotal = getTotalQuantity();
-  if (action === "increase" && currentTotal >= MAX_QTY) return;
+  if (action === "increase" && stock <= 0) {
+    showToast("This item is currently out of stock.", "error");
+    return;
+  }
+
+  if (action === "increase" && next > stock) {
+    showToast(`Only ${stock} available in stock.`, "warning");
+    return;
+  }
+
+  if (action === "increase" && next > MAX_QTY) {
+    showToast(`Maximum ${MAX_QTY} quantity allowed per product.`, "warning");
+    return;
+  }
 
   // Optimistic update
   item.quantity = next;
 
   renderCart();
 
-  const ok = await syncQuantity(id, next);
+  const result = await syncQuantity(id, next);
 
-  if (!ok) {
+  if (!result.ok) {
     item.quantity = previous;
     renderCart();
+    showToast(result.message || "Unable to update quantity.", "error");
   }
 }
 });

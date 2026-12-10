@@ -33,7 +33,11 @@ app.use((req, res, next) => {
     next();
 })
 app.use(userRouter)
-app.use(adminRouter)
+app.use(adminRouter);
+
+app.use((req, res) => {
+    res.redirect("/home");
+});
 
 
 

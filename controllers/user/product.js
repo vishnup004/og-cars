@@ -160,16 +160,6 @@ export const addToCart = async (req, res) => {
         }
 
         const cart = await cartModel.findOne({ userId });
-        const currentTotalQty = (cart?.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-
-        if (currentTotalQty + qty > MAX_CART_QTY) {
-            return res.status(400).json({
-                success: false,
-                code: "CART_LIMIT",
-                message: `Maximum ${MAX_CART_QTY} items allowed in cart`
-            });
-        }
-
         const existingItem = cart?.items.find(
             (item) =>
                 String(item.productId) === productId &&
@@ -177,7 +167,23 @@ export const addToCart = async (req, res) => {
                 item.scale === selectedScale
         );
 
+        if (!existingItem && (cart?.items?.length || 0) >= MAX_CART_QTY) {
+            return res.status(400).json({
+                success: false,
+                code: "CART_LIMIT",
+                message: `Maximum ${MAX_CART_QTY} separate products allowed in cart`
+            });
+        }
+
         const nextItemQty = Number(existingItem?.quantity || 0) + qty;
+        if (nextItemQty > MAX_CART_QTY) {
+            return res.status(400).json({
+                success: false,
+                code: "CART_LIMIT",
+                message: `Maximum ${MAX_CART_QTY} quantity allowed per product`
+            });
+        }
+
         if (nextItemQty > Number(selectedVariant.stock)) {
             return res.status(400).json({
                 success: false,

@@ -235,6 +235,10 @@
   cursor: not-allowed;
 }
 
+.qty-btn.is-limit {
+  opacity: 0.38;
+}
+
 .qty-value {
   min-width: 34px;
   text-align: center;

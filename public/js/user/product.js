@@ -20,7 +20,7 @@ function showToast(message, type = "error", actionHTML = "") {
     document.body.appendChild(container);
   }
 
-  const icons = { error: "error", success: "check_circle", info: "info" };
+  const icons = { error: "error", success: "check_circle", info: "info", warning: "warning" };
 
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
@@ -136,6 +136,84 @@ if (zoomContainer && mainImg) {
     return Number.isFinite(s) ? s : 0;
   }
 
+  const stockMsgEl = document.getElementById("pdp-stock-msg");
+
+  function setStockMessage(message, { isError = false, pulse = false } = {}) {
+    if (!stockMsgEl) return;
+    stockMsgEl.innerHTML = "";
+    const icon = document.createElement("span");
+    icon.className = "material-symbols-outlined";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = isError ? "error" : "info";
+    const text = document.createElement("span");
+    text.textContent = message;
+    stockMsgEl.append(icon, text);
+    stockMsgEl.classList.toggle("is-error", isError);
+    stockMsgEl.hidden = false;
+    if (pulse) {
+      stockMsgEl.classList.remove("is-pulsing");
+      void stockMsgEl.offsetWidth;
+      stockMsgEl.classList.add("is-pulsing");
+    }
+  }
+
+  function clearStockMessage() {
+    if (!stockMsgEl) return;
+    stockMsgEl.hidden = true;
+    stockMsgEl.classList.remove("is-error", "is-pulsing");
+    stockMsgEl.textContent = "";
+  }
+
+  function getMaxAllowedQty() {
+    const selectedVariant = getSelectedVariant();
+    const availableStock = selectedVariant ? getVariantStock(selectedVariant) : MAX_PRODUCT_QTY;
+    return {
+      availableStock,
+      maxAllowed: availableStock > 0 ? Math.min(MAX_PRODUCT_QTY, availableStock) : 0,
+    };
+  }
+
+  function syncQtyLimitState({ pulse = false, showLimitToast = false } = {}) {
+    const { availableStock, maxAllowed } = getMaxAllowedQty();
+    const qtyInputEl = document.getElementById("pdp-qty-input");
+    const qtyMinusEl = document.getElementById("pdp-qty-minus");
+    const qtyPlusEl = document.getElementById("pdp-qty-plus");
+    if (!qtyInputEl || availableStock <= 0) {
+      clearStockMessage();
+      return;
+    }
+
+    const currentQty = Math.min(maxAllowed, Math.max(1, Number.parseInt(qtyInputEl.value, 10) || 1));
+    const atLimit = currentQty >= maxAllowed;
+
+    if (qtyMinusEl) {
+      qtyMinusEl.disabled = currentQty <= 1;
+    }
+    if (qtyPlusEl) {
+      qtyPlusEl.disabled = false;
+      qtyPlusEl.classList.toggle("is-limit", atLimit);
+      qtyPlusEl.setAttribute("aria-disabled", String(atLimit));
+    }
+
+    if (atLimit) {
+      const msg =
+        availableStock < MAX_PRODUCT_QTY
+          ? `Only ${availableStock} available in stock`
+          : `Maximum ${MAX_PRODUCT_QTY} quantity allowed per product`;
+      setStockMessage(msg, { pulse });
+      if (showLimitToast) {
+        showToast(
+          availableStock < MAX_PRODUCT_QTY
+            ? `Only ${availableStock} available in stock.`
+            : `You can select up to ${MAX_PRODUCT_QTY} of this product.`,
+          "warning"
+        );
+      }
+    } else {
+      clearStockMessage();
+    }
+  }
+
   function updateStockUI() {
     const selectedVariant = getSelectedVariant();
     const stock = getVariantStock(selectedVariant);
@@ -183,7 +261,11 @@ if (zoomContainer && mainImg) {
         qtyBox.classList.add("disabled");
         if (qtyInput) qtyInput.disabled = true;
         if (qtyMinus) qtyMinus.disabled = true;
-        if (qtyPlus) qtyPlus.disabled = true;
+        if (qtyPlus) {
+          qtyPlus.disabled = true;
+          qtyPlus.classList.remove("is-limit");
+        }
+        clearStockMessage();
       } else {
         qtyBox.classList.remove("disabled");
         if (qtyInput) {
@@ -196,6 +278,7 @@ if (zoomContainer && mainImg) {
         }
         if (qtyMinus) qtyMinus.disabled = false;
         if (qtyPlus) qtyPlus.disabled = false;
+        syncQtyLimitState();
       }
     }
   }
@@ -265,42 +348,51 @@ if (zoomContainer && mainImg) {
 
   function getQty() {
     if (!qtyInput) return 1;
+    const { availableStock, maxAllowed } = getMaxAllowedQty();
+    const limit = availableStock > 0 ? maxAllowed : MAX_PRODUCT_QTY;
     const parsedQty = Number.parseInt(qtyInput.value, 10);
-    return Math.min(MAX_PRODUCT_QTY, Math.max(1, parsedQty || 1));
+    return Math.min(limit, Math.max(1, parsedQty || 1));
   }
 
   if (qtyMinus && qtyPlus && qtyInput) {
     qtyMinus.addEventListener("click", () => {
       qtyInput.value = Math.max(1, getQty() - 1);
+      syncQtyLimitState();
     });
     qtyPlus.addEventListener("click", () => {
-      const selectedVariant = getSelectedVariant();
-      const availableStock = selectedVariant ? getVariantStock(selectedVariant) : MAX_PRODUCT_QTY;
+      const { availableStock, maxAllowed } = getMaxAllowedQty();
       if (availableStock <= 0) {
         showToast("This variant is currently out of stock.", "error");
         return;
       }
       const currentQty = getQty();
-      const maxAllowed = Math.min(MAX_PRODUCT_QTY, availableStock);
       if (currentQty >= maxAllowed) {
         qtyInput.value = maxAllowed;
-        if (availableStock < MAX_PRODUCT_QTY) {
-          showToast(`Only ${availableStock} item(s) available in stock.`, "info");
-        } else {
-          showToast("You can select up to 5 of this product.", "info");
-        }
+        syncQtyLimitState({ pulse: true, showLimitToast: true });
         return;
       }
       qtyInput.value = currentQty + 1;
+      syncQtyLimitState();
     });
     const normalizeQty = () => {
+      const raw = Number.parseInt(qtyInput.value, 10);
+      const { availableStock, maxAllowed } = getMaxAllowedQty();
       qtyInput.value = getQty();
+      const exceeded = availableStock > 0 && Number.isFinite(raw) && raw > maxAllowed;
+      syncQtyLimitState({ pulse: exceeded, showLimitToast: exceeded });
     };
     qtyInput.addEventListener("change", normalizeQty);
     qtyInput.addEventListener("input", () => {
       const digitsOnly = qtyInput.value.replace(/\D/g, "").slice(0, 2);
       if (qtyInput.value !== digitsOnly) qtyInput.value = digitsOnly;
-      if (Number(digitsOnly) > MAX_PRODUCT_QTY) qtyInput.value = MAX_PRODUCT_QTY;
+      const { availableStock, maxAllowed } = getMaxAllowedQty();
+      const numericVal = Number(digitsOnly);
+      if (digitsOnly !== "" && availableStock > 0 && numericVal > maxAllowed) {
+        qtyInput.value = maxAllowed;
+        syncQtyLimitState({ pulse: true, showLimitToast: true });
+      } else if (digitsOnly !== "" && numericVal >= 1) {
+        syncQtyLimitState();
+      }
     });
     qtyInput.addEventListener("blur", normalizeQty);
   }
@@ -365,11 +457,13 @@ if (zoomContainer && mainImg) {
             window.HyperRCCart.open();
           }
         } else {
+          const msg = data.message || "Could not add to cart. Please try again.";
+          setStockMessage(msg, { isError: true, pulse: true });
           showToast(
-          data.message || "Could not add to cart. Please try again.",
-          "error",
-          data.code === "CART_LIMIT" ? "view-cart" : ""
-        );
+            msg,
+            "error",
+            data.code === "CART_LIMIT" ? "view-cart" : ""
+          );
         }
       } catch (error) {
         console.log("add to cart failed:", error);

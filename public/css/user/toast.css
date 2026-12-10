@@ -43,10 +43,12 @@
 .toast-error   { border-left-color: #ff4d4f; }
 .toast-success { border-left-color: #2ecc71; }
 .toast-info    { border-left-color: #3498db; }
+.toast-warning { border-left-color: #f59e0b; }
 
 .toast-error   .toast-icon { color: #ff4d4f; }
 .toast-success .toast-icon { color: #2ecc71; }
 .toast-info    .toast-icon { color: #3498db; }
+.toast-warning .toast-icon { color: #f59e0b; }
 
 /* ---------- Parts ---------- */
 .toast-icon {

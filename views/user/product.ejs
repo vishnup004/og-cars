@@ -220,13 +220,14 @@
           <div class="pdp-purchase-row">
             <div class="pdp-qty-box <%= isInitialOutOfStock ? 'disabled' : '' %>" id="pdp-qty-box">
               <button class="pdp-qty-btn" id="pdp-qty-minus" aria-label="Decrease quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>-</button>
-              <input type="number" class="pdp-qty-input" id="pdp-qty-input" value="1" min="1" max="5" step="1" inputmode="numeric" aria-label="Quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>
+              <input type="number" class="pdp-qty-input" id="pdp-qty-input" value="1" min="1" max="<%= isInitialOutOfStock ? 1 : Math.min(5, initialStock) %>" step="1" inputmode="numeric" aria-label="Quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>
               <button class="pdp-qty-btn" id="pdp-qty-plus" aria-label="Increase quantity" <%= isInitialOutOfStock ? 'disabled' : '' %>>+</button>
             </div>
             <button class="btn btn-primary pdp-add-cart <%= isInitialOutOfStock ? 'out-of-stock stock-out' : '' %>" id="pdp-add-cart" data-product-id="<%= product._id %>" <%= isInitialOutOfStock ? 'disabled aria-disabled="true"' : '' %>>
               <span class="btn-inner"><%= isInitialOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART' %></span>
             </button>
           </div>
+          <p class="pdp-stock-msg" id="pdp-stock-msg" role="status" aria-live="polite" hidden></p>
 
           <!-- <button class="btn btn-outline pdp-buy-now" id="pdp-buy-now" data-product-id="<%= product._id %>">
             <span class="btn-inner">BUY IT NOW</span>
@@ -372,6 +373,8 @@
   
     <div class="cart-drawer-body">
   
+      <div class="cart-drawer-alert" id="cart-drawer-alert" role="status" aria-live="polite" hidden></div>
+
       <!-- Line items -->
       <ul class="cart-items" id="cart-items">
         <!-- JS renders <li class="cart-item"> here. Empty state shown when list is empty. -->

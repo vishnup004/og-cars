@@ -24,10 +24,14 @@
         const totalEl = document.getElementById("cart-total");
         const checkoutBtn = document.getElementById("cart-checkout");
         const cartDot = document.querySelector(".cart-dot");
+        const drawerAlertEl = document.getElementById("cart-drawer-alert");
 
         const MAX_QTY = 5;
+        const MAX_CART_PRODUCTS = 5;
         
         let cartState = { items: [], subtotal: 0, total: 0, upsell: [] };
+        let alertItemState = null; // { itemId, message, isError }
+        let drawerAlertTimer = null;
 
         // ---------- Currency ----------
         function formatINR(amount) {
@@ -51,6 +55,7 @@
 
         // ---------- Open / Close ----------
         function openCart() {
+            hideDrawerAlert();
             overlay.classList.add("active");
             drawer.classList.add("open");
             drawer.setAttribute("aria-hidden", "false");
@@ -59,6 +64,7 @@
         }
 
         function closeCart() {
+            hideDrawerAlert();
             overlay.classList.remove("active");
             drawer.classList.remove("open");
             drawer.setAttribute("aria-hidden", "true");
@@ -87,7 +93,7 @@
             itemsList.hidden = false;
             emptyState.hidden = true;
 
-            const count = cartState.items.reduce((sum, i) => sum + i.quantity, 0);
+            const count = cartState.items.reduce((sum, i) => sum + Number(i.quantity), 0);
             itemCountEl.textContent = `${count} item${count !== 1 ? "s" : ""}`;
 
             cartState.items.forEach((item) => {
@@ -96,6 +102,23 @@
             li.dataset.itemId = item._id;
             const itemPrice = getItemPrice(item);
             const oldPrice = itemPrice < Number(item.price) ? item.price : null;
+            const stock = Number(item.stock ?? 0);
+            const qty = Number(item.quantity || 0);
+            const isOutOfStock = stock <= 0;
+            const atStockLimit = !isOutOfStock && qty >= stock;
+            const isAlertTarget = alertItemState && alertItemState.itemId === item._id;
+
+            let stockNoticeText = "";
+            let stockNoticeError = false;
+            if (isOutOfStock) {
+                stockNoticeText = "Out of stock";
+                stockNoticeError = true;
+            } else if (isAlertTarget) {
+                stockNoticeText = alertItemState.message;
+                stockNoticeError = Boolean(alertItemState.isError);
+            } else if (atStockLimit) {
+                stockNoticeText = `Only ${stock} available in stock`;
+            }
 
             li.innerHTML = `
                 <div class="cart-item-media">
@@ -112,6 +135,14 @@
                         : ""
                     }
                 </div>
+                ${
+                    stockNoticeText
+                    ? `<p class="cart-item-stock-msg${stockNoticeError ? " is-error" : ""}${isAlertTarget ? " is-pulsing" : ""}" role="status">
+                        <span class="material-symbols-outlined" aria-hidden="true">${stockNoticeError ? "error" : "info"}</span>
+                        <span>${stockNoticeText}</span>
+                    </p>`
+                    : ""
+                }
                 </div>
                 <div class="cart-item-actions">
                 <button class="cart-item-remove" aria-label="Remove ${item.productName}">
@@ -189,11 +220,6 @@
         // ---------- Item interactions ----------
         function bindItemEvents() {
 
-    const totalQuantity = cartState.items.reduce(
-        (sum, item) => sum + Number(item.quantity),
-        0
-    );
-
     itemsList.querySelectorAll(".cart-item").forEach((row) => {
 
         const itemId = row.dataset.itemId;
@@ -223,10 +249,21 @@
             removeItem(itemId);
         });
 
-        // Disable + when either the cart limit or this variant's stock is reached.
-        plus.disabled = totalQuantity >= MAX_QTY || Number(item?.quantity) >= Number(item?.stock || 0);
+        const stock = Number(item?.stock || 0);
+        const qty = Number(item?.quantity || 0);
+        const atLimit = stock <= 0 || qty >= stock || qty >= MAX_QTY;
+        plus.disabled = false;
+        plus.classList.toggle("is-limit", atLimit);
+        plus.setAttribute("aria-disabled", String(atLimit));
     });
 }
+
+        function triggerItemAlert(itemId, message, { isError = false } = {}) {
+            alertItemState = { itemId, message, isError };
+            showDrawerAlert(message, isError ? "error" : "warning");
+            showCartLimitToast(message, isError ? "error" : "warning");
+            renderItems();
+        }
 
         function changeQty(itemId, delta) {
 
@@ -236,34 +273,36 @@
 
     if (!item) return;
 
+    const stock = Number(item.stock || 0);
     const newQty = Number(item.quantity) + delta;
 
     // Quantity cannot be less than 1
     if (newQty < 1) {
+        alertItemState = null;
+        hideDrawerAlert();
         removeItem(itemId);
         return;
     }
 
-    if (delta > 0 && newQty > Number(item.stock || 0)) {
-        showCartLimitToast("Available stock limit reached.");
+    if (delta > 0 && stock <= 0) {
+        triggerItemAlert(itemId, "This item is currently out of stock.", { isError: true });
         return;
     }
 
-    // Calculate current total cart quantity
-    const currentTotal = cartState.items.reduce(
-        (sum, i) => sum + Number(i.quantity),
-        0
-    );
-
-    // Only check when increasing
-    if (delta > 0 && currentTotal >= MAX_QTY) {
-
-        showCartLimitToast(
-            `You can add maximum ${MAX_QTY} items to your cart.`
-        );
-
+    if (delta > 0 && newQty > stock) {
+        triggerItemAlert(itemId, `Only ${stock} available in stock`);
         return;
     }
+
+    // Only check per-product max when increasing
+    if (delta > 0 && newQty > MAX_QTY) {
+        triggerItemAlert(itemId, `Maximum ${MAX_QTY} quantity allowed per product`);
+        return;
+    }
+
+    // Clear temporary alert on valid change
+    alertItemState = null;
+    hideDrawerAlert();
 
     // Update frontend state
     item.quantity = newQty;
@@ -276,6 +315,8 @@
 }
 
         function removeItem(itemId) {
+            alertItemState = null;
+            hideDrawerAlert();
             cartState.items = cartState.items.filter((i) => i._id !== itemId);
             recalcTotals();
             renderAll();
@@ -290,37 +331,36 @@
 
     if (!product) return;
 
-    // Calculate total quantity
-    const currentTotal = cartState.items.reduce(
-        (sum, item) => sum + Number(item.quantity),
-        0
-    );
-
-    // Check maximum
-    if (currentTotal >= MAX_QTY) {
-
-        showCartLimitToast(
-            `You can add maximum ${MAX_QTY} items to your cart.`
-        );
-
-        return;
-    }
-
     const existing = cartState.items.find(
         (item) => item.productId === productId
     );
 
     if (existing) {
-
+        const stock = Number(existing.stock ?? product.stock ?? 0);
+        if (stock > 0 && Number(existing.quantity) + 1 > stock) {
+            triggerItemAlert(existing._id, `Only ${stock} available in stock`);
+            return;
+        }
+        if (Number(existing.quantity) >= MAX_QTY) {
+            triggerItemAlert(existing._id, `Maximum ${MAX_QTY} quantity allowed per product`);
+            return;
+        }
         existing.quantity += 1;
 
     } else {
+        if (cartState.items.length >= MAX_CART_PRODUCTS) {
+            const msg = `Maximum ${MAX_CART_PRODUCTS} separate products allowed in cart`;
+            showDrawerAlert(msg, "warning");
+            showCartLimitToast(msg, "warning");
+            return;
+        }
 
         cartState.items.push({
             productId: product.productId,
-            name: product.productName,
+            productName: product.productName,
             image: product.image,
             price: product.price,
+            stock: product.stock ?? MAX_QTY,
             quantity: 1
         });
     }
@@ -397,7 +437,8 @@
 
             if (!data.success) {
 
-                showCartLimitToast(data.message);
+                showCartLimitToast(data.message || "Unable to update cart.", "error");
+                showDrawerAlert(data.message || "Unable to update cart.", "error");
 
                 // Get actual database state again
                 loadCart();
@@ -411,9 +452,76 @@
 
     
 
-function showCartLimitToast(message) {
-    // wire this to whatever toast/notification system you're using
-    console.log("Cart limit:", message);
+function showDrawerAlert(message, type = "warning") {
+    if (!drawerAlertEl) return;
+    clearTimeout(drawerAlertTimer);
+    drawerAlertEl.innerHTML = "";
+    const icon = document.createElement("span");
+    icon.className = "material-symbols-outlined";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = type === "error" ? "error" : "info";
+    const text = document.createElement("span");
+    text.textContent = message;
+    drawerAlertEl.append(icon, text);
+    drawerAlertEl.classList.toggle("is-error", type === "error");
+    drawerAlertEl.hidden = false;
+    drawerAlertEl.classList.remove("is-pulsing");
+    void drawerAlertEl.offsetWidth;
+    drawerAlertEl.classList.add("is-pulsing");
+    drawerAlertTimer = setTimeout(hideDrawerAlert, 4000);
+}
+
+function hideDrawerAlert() {
+    if (!drawerAlertEl) return;
+    clearTimeout(drawerAlertTimer);
+    drawerAlertEl.hidden = true;
+    drawerAlertEl.classList.remove("is-error", "is-pulsing");
+    drawerAlertEl.textContent = "";
+}
+
+function showCartLimitToast(message, type = "warning") {
+    if (typeof window.showToast === "function") {
+        window.showToast(message, type);
+        return;
+    }
+
+    let container = document.getElementById("toast-container");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toast-container";
+        container.setAttribute("role", "status");
+        container.setAttribute("aria-live", "polite");
+        document.body.appendChild(container);
+    }
+
+    const icons = { error: "error", success: "check_circle", info: "info", warning: "warning" };
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+
+    const icon = document.createElement("span");
+    icon.className = "material-symbols-outlined toast-icon";
+    icon.textContent = icons[type] || "info";
+
+    const text = document.createElement("span");
+    text.className = "toast-text";
+    text.textContent = message;
+
+    const close = document.createElement("button");
+    close.className = "toast-close";
+    close.setAttribute("aria-label", "Dismiss");
+    close.innerHTML = '<span class="material-symbols-outlined">close</span>';
+
+    const dismiss = () => {
+        clearTimeout(timer);
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 250);
+    };
+    close.addEventListener("click", dismiss);
+
+    toast.append(icon, text, close);
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("show"));
+    const timer = setTimeout(dismiss, 4500);
 }
 
         async function syncRemove(itemId) {
