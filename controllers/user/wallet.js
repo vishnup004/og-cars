@@ -305,7 +305,8 @@ export const failedTopup = async (req, res) => {
 
         return res.json({
             success: true,
-            message: "Failed payment recorded successfully"
+            message: "Failed payment recorded successfully",
+            redirect: "/user/paymentFailedW"
         });
     } catch (error) {
         console.error("failedTopup error:", error);

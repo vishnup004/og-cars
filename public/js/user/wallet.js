@@ -218,6 +218,7 @@ function initAddMoneyModal() {
               throw new Error(failedData.message || "Failed to update transaction");
             }
 
+            window.location.href = failedData.redirect || "/user/paymentFailedW";
             showWalletToast(
               "Payment failed. Your wallet balance remains unchanged.",
               "error"
