@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d14">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/user/home.css">
+  <link rel="stylesheet" href="/css/user/common-ui.css">
+  <link rel="stylesheet" href="/css/user/paymentFailedW.css">
+  <title>Wallet Payment Failed | OG_CARS</title>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="/home">OG_CARS</a>
+      <div class="nav-links">
+        <a class="nav-link" href="/home">Shop</a>
+        <a class="nav-link" href="/category">Categories</a>
+        <a class="nav-link" href="/user/wallet">Wallet</a>
+      </div>
+      <div class="nav-actions">
+        <div class="icon-buttons">
+          <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
+            <span class="material-symbols-outlined">favorite_border</span>
+            <span class="wishlist-dot" aria-hidden="true"></span>
+          </a>
+          <a class="icon-btn icon-btn-cart" href="/mainCart" aria-label="Cart">
+            <span class="material-symbols-outlined">shopping_cart</span>
+            <span class="cart-dot" id="nav-cart-dot"></span>
+          </a>
+          <a href="/profile" class="icon-btn" aria-label="Account">
+            <span class="material-symbols-outlined">person</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wallet-failed-page">
+    <section class="wallet-failed-card" aria-labelledby="walletFailedTitle">
+      <div class="wallet-failed-badge-wrap">
+        <div class="wallet-failed-icon" aria-hidden="true">
+          <span class="material-symbols-outlined">account_balance_wallet</span>
+          <span class="wallet-failed-badge-cross">
+            <span class="material-symbols-outlined">close</span>
+          </span>
+        </div>
+      </div>
+
+      <p class="wallet-failed-eyebrow">WALLET TOP-UP NOT COMPLETED</p>
+      <h1 id="walletFailedTitle">We couldn't add money to your wallet</h1>
+      <p class="wallet-failed-description" id="walletFailedDescription">
+        <% if (typeof reason !== "undefined" && reason) { %>
+          <%= reason %>
+        <% } else { %>
+          Your wallet recharge through Razorpay was unsuccessful. No funds were credited and your existing wallet balance remains unchanged.
+        <% } %>
+      </p>
+
+      <%
+        const refId =
+          (typeof transactionId !== "undefined" && transactionId) ||
+          (typeof orderId !== "undefined" && orderId) ||
+          (typeof razorpayOrderId !== "undefined" && razorpayOrderId) ||
+          "";
+        const attemptedAmt =
+          typeof amount !== "undefined" && amount != null
+            ? Number(amount)
+            : typeof topupAmount !== "undefined" && topupAmount != null
+              ? Number(topupAmount)
+              : null;
+        const currentBal =
+          typeof walletBalance !== "undefined" && walletBalance != null
+            ? Number(walletBalance)
+            : typeof wallet !== "undefined" && wallet && wallet.balance != null
+              ? Number(wallet.balance)
+              : null;
+      %>
+
+      <div class="wallet-failed-details" id="walletFailedDetails">
+        <div class="wallet-failed-row" id="walletRefRow" <%= refId ? "" : "hidden" %>>
+          <span class="wallet-failed-label">Reference ID</span>
+          <div class="wallet-failed-ref-value">
+            <strong id="walletFailedRef"><%= refId %></strong>
+            <button
+              type="button"
+              class="wallet-copy-btn"
+              id="copyWalletRefBtn"
+              aria-label="Copy reference ID"
+              title="Copy reference ID"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wallet-failed-row" id="walletAmountRow" <%= Number.isFinite(attemptedAmt) ? "" : "hidden" %>>
+          <span class="wallet-failed-label">Attempted top-up</span>
+          <strong id="walletFailedAmount">
+            <%= Number.isFinite(attemptedAmt) ? `₹${attemptedAmt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "" %>
+          </strong>
+        </div>
+
+        <div class="wallet-failed-row" id="walletBalanceRow" <%= Number.isFinite(currentBal) ? "" : "hidden" %>>
+          <span class="wallet-failed-label">Current wallet balance</span>
+          <strong id="walletCurrentBalance">
+            <%= Number.isFinite(currentBal) ? `₹${currentBal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "" %>
+          </strong>
+        </div>
+
+        <div class="wallet-failed-row">
+          <span class="wallet-failed-label">Payment status</span>
+          <span class="wallet-status-pill">FAILED</span>
+        </div>
+      </div>
+
+      <div class="wallet-failed-notice" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        <p>
+          If an amount was debited from your bank account, card, or UPI app, it is typically auto-reversed by your bank within 3–5 business days.
+        </p>
+      </div>
+
+      <div class="wallet-failed-actions">
+        <a class="wallet-failed-retry" id="retryWalletTopupBtn" href="/user/wallet">
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+          <span>Try adding money again</span>
+        </a>
+        <a class="wallet-failed-secondary" href="/category">
+          <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+          <span>Continue shopping</span>
+        </a>
+      </div>
+
+      <p class="wallet-failed-help">
+        Want to review past transactions?
+        <a href="/user/wallet">View wallet ledger</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/js/user/cartCount.js"></script>
+  <script src="/js/user/paymentFailedW.js"></script>
+</body>
+</html>
