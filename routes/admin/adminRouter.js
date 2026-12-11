@@ -21,7 +21,8 @@ import {
     editProduct,
     deleteProduct,
     active,
-    block
+    block,
+    adminSearchProducts
 } from "../../controllers/admin/product.js";
 import { categoryUploads } from "../../config/categoryMulter.js";
 import { productUploads } from "../../config/productMulter.js";
@@ -164,5 +165,7 @@ router.get("/admin/returns/:id/pickup", isAdminAuth, getScheduledData);
 router.delete("/admin/returns/:id/pickup", isAdminAuth, deleteScheduledDateController);
 
 router.get("/sales-report/download", isAdminAuth, salesReportController);
+
+router.get("/admin/products/search", isAdminAuth, adminSearchProducts)
 
 export default router;

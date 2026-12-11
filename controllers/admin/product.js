@@ -320,5 +320,35 @@ export const block = async (req, res) => {
     } catch (error) {
         console.error("block product error:", error);
         return res.status(500).json({ success: false, message: "unlist failed" });
-    }
+    }x
 };
+
+export const adminSearchProducts = async (req, res) => {
+    try {
+        const searchValue = req.query.search || "";
+        let pageNumber = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = 6;
+        const searchQuery = { productName: { $regex: searchValue, $options: "i" } };
+
+        const totalProducts = await productModel.countDocuments(searchQuery);
+        const totalPages = Math.max(1, Math.ceil(totalProducts / limit));
+        pageNumber = Math.min(pageNumber, totalPages);
+
+        const products = await productModel.find(searchQuery)
+            .limit(limit)
+            .skip((pageNumber - 1) * limit);
+
+        return res.status(200).json({
+            success: true,
+            products,
+            currentPage: pageNumber,
+            totalPages,
+            totalProducts,
+            limit
+        });
+
+    } catch (error) {
+        console.error("adminSearchProducts error:", error);
+        return res.status(500).json({ success: false, message: "Search failed" });
+    }
+}

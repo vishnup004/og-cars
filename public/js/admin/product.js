@@ -34,11 +34,14 @@ window.updateSummery = updateProductSummary;
 /* Reset page number to 1 whenever the user edits the search box by hand,
    so a fresh search always starts on page 1. */
 function initSearchField() {
+  const searchForm = document.getElementById("searchForm");
   const searchInput = document.getElementById("searchInput");
   const pageInput = document.getElementById("pageInput");
   const clearBtn = document.getElementById("clearSearchBtn");
   const searchBtn = document.getElementById("searchSubmitBtn");
   const categoryList = document.getElementById("categoryList");
+  const paginationControls = document.getElementById("paginationControls");
+  const paginationInfo = document.getElementById("paginationInfo");
 
   if (!searchInput || !pageInput || !categoryList) {
     console.warn("Search elements are missing.");
@@ -50,17 +53,25 @@ function initSearchField() {
     pageInput.value = "1";
   });
 
+  /* Prevent full page submit and run fetch search */
+  searchForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    pageInput.value = "1";
+    searchProducts(1);
+  });
+
   /* Search button */
   searchBtn?.addEventListener("click", () => {
-    searchProducts();
+    pageInput.value = "1";
+    searchProducts(1);
   });
 
   /* Press Enter to search */
   searchInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-
-      searchProducts();
+      pageInput.value = "1";
+      searchProducts(1);
     }
   });
 
@@ -68,33 +79,57 @@ function initSearchField() {
   clearBtn?.addEventListener("click", () => {
     searchInput.value = "";
     pageInput.value = "1";
-
-    searchProducts();
+    searchProducts(1);
   });
 
-  async function searchProducts() {
-    const search = searchInput.value.trim();
+  /* Delegate AJAX pagination clicks for search results */
+  paginationControls?.addEventListener("click", (e) => {
+    const pageBtn = e.target.closest(".page-btn[data-page]");
+    if (!pageBtn) return;
+    e.preventDefault();
+    if (pageBtn.classList.contains("disabled") || pageBtn.classList.contains("active")) {
+      return;
+    }
 
-    const page = pageInput.value || "1";
+    const nextPage = Number(pageBtn.dataset.page);
+    if (!Number.isFinite(nextPage) || nextPage < 1) return;
+    pageInput.value = String(nextPage);
+    searchProducts(nextPage);
+  });
+
+  async function searchProducts(requestedPage) {
+    const search = searchInput.value.trim();
+    const page = String(requestedPage || pageInput.value || "1");
+    const params = new URLSearchParams({
+      search,
+      page,
+    });
 
     try {
       categoryList.style.opacity = "0.5";
       categoryList.style.pointerEvents = "none";
 
-      const response = await fetch(
-        `/admin/products/search?search=${encodeURIComponent(search)}&page=${page}`,
-      );
+      const response = await fetch(`/admin/products/search?${params.toString()}`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+      });
 
-      const data = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json()
+        : null;
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Search failed");
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.message || `Search failed (${response.status})`);
       }
 
       renderProducts(data.products);
+      renderSearchPagination(data, Number(page));
+      updateSummaryFromResponse(data);
     } catch (error) {
       console.error("Search error:", error);
-
       showToast(error.message || "Something went wrong.");
     } finally {
       categoryList.style.opacity = "1";
@@ -103,88 +138,145 @@ function initSearchField() {
   }
 
   function renderProducts(products) {
-    const categoryList = document.getElementById("categoryList");
     categoryList.innerHTML = "";
 
     if (!products || products.length === 0) {
-      categoryList.innerHTML = `<div class="empty-row"> No products found. </div>`;
+      categoryList.innerHTML = `<div class="empty-row">No products found.</div>`;
       updateProductSummary();
       return;
     }
 
     products.forEach((prod) => {
-      const row = document.createElement("div");
+      const productName = prod.productName ?? prod.name ?? "";
+      const description = prod.discription ?? prod.description ?? "";
+      const images = Array.isArray(prod.images) ? prod.images : [];
+      const primaryImage = images[0] || prod.image || "";
+      const image2 = images[1] || prod.image2 || "";
+      const image3 = images[2] || prod.image3 || "";
+      const totalStock = Array.isArray(prod.variant)
+        ? prod.variant.reduce((total, item) => total + Number(item.stock || 0), 0)
+        : Number(prod.stock ?? 0);
+      const colors = Array.isArray(prod.variant)
+        ? prod.variant.map((item) => item.color).filter(Boolean).join(",")
+        : prod.colores || prod.color || "";
+      const isListed = prod.status === "list";
 
+      const row = document.createElement("div");
       row.className = "category-row";
 
-      row.innerHTML = `<div class="cat-cell"> <img class="cat-thumb" src="${escapeHtml(prod.image || "")}" alt="${escapeHtml(prod.name || "")}"> 
-      <div>
-              <span class="cat-name">
-                  ${escapeHtml(prod.name || "")}
-              </span>
-
-              <span class="cell-desc">
-                  ${escapeHtml(prod.discription || "")}
-              </span>
-          </div>
-      </div>
-
-
-      <div class="row-products">
-          <span class="row-products-label">
-              Price
-          </span>
-          <span class="row-products-count">
-              ₹${escapeHtml(Number(prod.price || 0).toLocaleString("en-IN"))}
-          </span>
+      row.innerHTML = `<div class="cat-cell">
+        <img class="cat-thumb" src="${escapeHtml(primaryImage)}" alt="${escapeHtml(productName)}">
+        <div>
+          <span class="cat-name">${escapeHtml(productName)}</span>
+          <span class="cell-desc">${escapeHtml(description)}</span>
+        </div>
       </div>
 
       <div class="row-products">
-          <span class="row-products-label">
-              Stock
-          </span>
-          <span class="row-products-count">
-              ${escapeHtml(String(prod.stock ?? ""))}
-          </span>
+        <span class="row-products-label">Price</span>
+        <span class="row-products-count">₹${escapeHtml(Number(prod.price || 0).toLocaleString("en-IN"))}</span>
       </div>
 
-      <span class="status-badge ${prod.status === "list" ? "status-active" : "status-blocked"}" data-status-id="${prod._id}" aria-live="polite">${prod.status === "list" ? "Listed" : "Unlisted"}</span>
+      <div class="row-products">
+        <span class="row-products-label">Stock</span>
+        <span class="row-products-count">${escapeHtml(String(totalStock))}</span>
+      </div>
+
+      <span class="status-badge ${isListed ? "status-active" : "status-blocked"}" data-status-id="${escapeHtml(prod._id || "")}" aria-live="polite">${isListed ? "Listed" : "Unlisted"}</span>
 
       <div class="actions-cell">
+        <button
+          class="icon-btn edit-btn"
+          title="Edit"
+          data-id="${escapeHtml(prod._id || "")}"
+          data-name="${escapeHtml(productName)}"
+          data-description="${escapeHtml(description)}"
+          data-image="${escapeHtml(primaryImage)}"
+          data-image2="${escapeHtml(image2)}"
+          data-image3="${escapeHtml(image3)}"
+          data-category="${escapeHtml(prod.category || "")}"
+          data-price="${escapeHtml(String(prod.price ?? ""))}"
+          data-stock="${escapeHtml(String(totalStock))}"
+          data-color="${escapeHtml(colors)}"
+          data-motor="${escapeHtml(prod.motorType || "")}"
+          data-chassis="${escapeHtml(prod.chassisMaterial || "")}"
+          data-scale="${escapeHtml(prod.scale || "")}"
+        >✏️</button>
 
-          <button
-              class="icon-btn edit-btn"
-              title="Edit"
-              data-id="${prod._id}"
-              data-name="${escapeHtml(prod.name || "")}"
-              data-description="${escapeHtml(prod.discription || "")}"
-              data-image="${escapeHtml(prod.image || "")}"
-              data-category="${escapeHtml(prod.category || "")}"
-              data-price="${escapeHtml(String(prod.price ?? ""))}"
-              data-stock="${escapeHtml(String(prod.stock ?? ""))}"
-              data-color="${escapeHtml(prod.color || "")}"
-              data-motor="${escapeHtml(prod.motorType || "")}"
-              data-chassis="${escapeHtml(prod.chassisMaterial || "")}"
-              data-scale="${escapeHtml(prod.scale || "")}"
-          >
-              ✏️
-          </button>
+        <button
+          class="icon-btn delete-btn"
+          title="Delete"
+          data-id="${escapeHtml(prod._id || "")}"
+          data-name="${escapeHtml(productName)}"
+        >🗑️</button>
 
-
-          <button
-              class="icon-btn delete-btn"
-              title="Delete"
-              data-id="${prod._id}"
-              data-name="${escapeHtml(prod.name || "")}">🗑️</button>
-          <button class="${prod.status === "list" ? "block-btn" : "unblock-btn"}" type="button" title="${prod.status === "list" ? "Unlist product" : "List product"}" aria-label="${prod.status === "list" ? "Unlist" : "List"} ${escapeHtml(prod.name || "product")}" aria-pressed="${prod.status === "list"}" data-id="${prod._id}"></button>
+        <button
+          class="${isListed ? "block-btn" : "unblock-btn"}"
+          type="button"
+          title="${isListed ? "Unlist product" : "List product"}"
+          aria-label="${isListed ? "Unlist" : "List"} ${escapeHtml(productName || "product")}"
+          aria-pressed="${isListed ? "true" : "false"}"
+          data-id="${escapeHtml(prod._id || "")}"
+        ></button>
       </div>`;
+
       categoryList.appendChild(row);
     });
+
     updateProductSummary();
   }
 
+  function renderSearchPagination(data, fallbackPage) {
+    if (!paginationControls) return;
+
+    const totalPages = Number(data.totalPages ?? data.totalPage);
+    if (!Number.isFinite(totalPages) || totalPages < 1) return;
+
+    const currentPage = Math.min(
+      Math.max(1, Number(data.currentPage ?? fallbackPage) || 1),
+      totalPages,
+    );
+
+    if (paginationInfo && Number.isFinite(Number(data.totalProduct))) {
+      paginationInfo.textContent = `Page ${currentPage} of ${totalPages} (${data.totalProduct} products)`;
+    }
+
+    const buttons = [];
+    buttons.push(
+      `<a class="page-btn ${currentPage === 1 ? "disabled" : ""}" href="#" data-page="${currentPage > 1 ? currentPage - 1 : 1}" aria-disabled="${currentPage === 1 ? "true" : "false"}">‹</a>`,
+    );
+
+    for (let i = 1; i <= totalPages; i++) {
+      buttons.push(
+        `<a class="page-btn ${i === currentPage ? "active" : ""}" href="#" data-page="${i}" ${i === currentPage ? 'aria-current="page"' : ""}>${i}</a>`,
+      );
+    }
+
+    buttons.push(
+      `<a class="page-btn ${currentPage === totalPages ? "disabled" : ""}" href="#" data-page="${currentPage < totalPages ? currentPage + 1 : totalPages}" aria-disabled="${currentPage === totalPages ? "true" : "false"}">›</a>`,
+    );
+
+    paginationControls.innerHTML = buttons.join("");
+  }
+
+  function updateSummaryFromResponse(data) {
+    const totalCount = document.getElementById("totalProductCount");
+    const listedCount = document.getElementById("listedProductCount");
+    const unlistedCount = document.getElementById("unlistedProductCount");
+
+    if (totalCount && data.totalProduct !== undefined) {
+      totalCount.textContent = String(data.totalProduct);
+    }
+    if (listedCount && data.listedProducts !== undefined) {
+      listedCount.textContent = String(data.listedProducts);
+    }
+    if (unlistedCount && data.unlistedProducts !== undefined) {
+      unlistedCount.textContent = String(data.unlistedProducts);
+    }
+  }
+
   function escapeHtml(value) {
-    return String(value)
+    return String(value ?? "")
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
