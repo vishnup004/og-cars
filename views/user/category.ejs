@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         rel="stylesheet"
     >
     <link rel="stylesheet" href="/css/user/home.css">
@@ -29,9 +29,9 @@
     </div>
     <div class="nav-actions">
       <div class="icon-buttons">
-        <button class="icon-btn" aria-label="Search">
+        <!-- <button class="icon-btn" aria-label="Search">
           <span class="material-symbols-outlined">search</span>
-        </button>
+        </button> -->
         <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
           <span class="material-symbols-outlined">favorite_border</span>
           <span class="wishlist-dot" aria-hidden="true"></span>
@@ -308,9 +308,16 @@
           %>
           <div class="product-card" data-name="<%= product.productName %>" data-price="<%= product.price %>" data-category="<%= product.category%>">
             <div class="product-media">
+              <% const isWishlisted = Array.isArray(wishlistedIds) && wishlistedIds.includes(String(product._id)); %>
               <img class="product-img" alt="<%= product.productName %>" src="<%= product.images[0] %>">
-              <button class="product-wishlist-btn" type="button" aria-label="Add to wishlist" data-product-id="<%= product._id %>">
-                <span class="material-symbols-outlined">favorite_border</span>
+              <button
+                class="product-wishlist-btn <%= isWishlisted ? 'active' : '' %>"
+                type="button"
+                aria-label="<%= isWishlisted ? 'Remove from wishlist' : 'Add to wishlist' %>"
+                aria-pressed="<%= isWishlisted ? 'true' : 'false' %>"
+                data-product-id="<%= product._id %>"
+              >
+                <span class="material-symbols-outlined"><%= isWishlisted ? 'favorite' : 'favorite_border' %></span>
               </button>
             </div>
             <div class="product-body cat-product-body">

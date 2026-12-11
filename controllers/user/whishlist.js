@@ -70,7 +70,12 @@ export const addWishlist = async (req, res) => {
             if (!result) {
                 return res.json({ success: false, message: "Failed to add product to wishlist" });
             }
-            return res.json({ success: true, message: "Product added to wishlist" });
+            return res.json({
+                success: true,
+                wishlisted: true,
+                count: result.products?.length || 0,
+                message: "Product added to wishlist"
+            });
         }
 
         const isNew = await wishlistModal.create({
@@ -82,7 +87,12 @@ export const addWishlist = async (req, res) => {
             return res.json({ success: false, message: "Failed to add product to wishlist" });
         }
 
-        return res.json({ success: true, message: "Product added to wishlist" });
+        return res.json({
+            success: true,
+            wishlisted: true,
+            count: isNew.products?.length || 1,
+            message: "Product added to wishlist"
+        });
     } catch (error) {
         console.error("addWishlist error:", error);
         return res.status(500).json({ success: false, message: "Unable to add product to wishlist" });
@@ -104,7 +114,12 @@ export const deleteWishlistItem = async (req, res) => {
 
         const wishlist = await wishlistModal.findOne({ user: new mongoose.Types.ObjectId(userId) });
         if (!wishlist) {
-            return res.status(404).json({ success: false, message: "Wishlist not found" });
+            return res.json({
+                success: true,
+                wishlisted: false,
+                count: 0,
+                message: "Item removed from wishlist"
+            });
         }
 
         const updatedWishlist = await wishlistModal.findByIdAndUpdate(
@@ -117,7 +132,12 @@ export const deleteWishlistItem = async (req, res) => {
             return res.json({ success: false, message: "Failed to remove product from wishlist" });
         }
 
-        return res.json({ success: true, message: "Item removed from wishlist" });
+        return res.json({
+            success: true,
+            wishlisted: false,
+            count: updatedWishlist.products?.length || 0,
+            message: "Item removed from wishlist"
+        });
     } catch (error) {
         console.error("deleteWishlistItem error:", error);
         return res.status(500).json({ success: false, message: "Unable to remove item from wishlist" });

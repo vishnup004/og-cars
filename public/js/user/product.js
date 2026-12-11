@@ -8,6 +8,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const thumbRow = document.getElementById("pdp-thumb-row");
 
   const zoomContainer = document.getElementById("pdp-zoom-container");
+  const zoomBtn = document.getElementById("pdp-zoom-btn");
+  let isZoomSelected = false;
 
   // ---------- Toast ----------
 function showToast(message, type = "error", actionHTML = "") {
@@ -61,30 +63,76 @@ function showToast(message, type = "error", actionHTML = "") {
   }
 }
 
-if (zoomContainer && mainImg) {
-
-  zoomContainer.addEventListener("mousemove", (event) => {
-
+  function setZoomOrigin(clientX, clientY) {
+    if (!zoomContainer || !mainImg) return;
     const rect = zoomContainer.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
 
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    const xPercent = (x / rect.width) * 100;
-    const yPercent = (y / rect.height) * 100;
-
+    const xPercent = Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100));
+    const yPercent = Math.min(100, Math.max(0, ((clientY - rect.top) / rect.height) * 100));
     mainImg.style.transformOrigin = `${xPercent}% ${yPercent}%`;
+  }
 
-    mainImg.style.transform = "scale(2)";
-  });
+  function applyZoomState(active) {
+    isZoomSelected = Boolean(active);
+    zoomContainer?.classList.toggle("zoom-active", isZoomSelected);
 
-  zoomContainer.addEventListener("mouseleave", () => {
+    if (zoomBtn) {
+      zoomBtn.classList.toggle("active", isZoomSelected);
+      zoomBtn.setAttribute("aria-pressed", String(isZoomSelected));
+      zoomBtn.setAttribute("aria-label", isZoomSelected ? "Exit zoom" : "Select zoom");
 
-    mainImg.style.transform = "scale(1)";
-    mainImg.style.transformOrigin = "center center";
+      const icon = zoomBtn.querySelector(".material-symbols-outlined");
+      const label = zoomBtn.querySelector(".pdp-zoom-btn-text");
+      if (icon) icon.textContent = isZoomSelected ? "zoom_out" : "zoom_in";
+      if (label) label.textContent = isZoomSelected ? "Exit Zoom" : "Select Zoom";
+    }
 
-  });
-}
+    if (mainImg) {
+      if (isZoomSelected) {
+        mainImg.style.transform = "scale(2)";
+      } else {
+        mainImg.style.transform = "scale(1)";
+        mainImg.style.transformOrigin = "center center";
+      }
+    }
+  }
+
+  if (zoomContainer && mainImg) {
+    zoomBtn?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      applyZoomState(!isZoomSelected);
+    });
+
+    zoomContainer.addEventListener("mousemove", (event) => {
+      if (!isZoomSelected) return;
+      setZoomOrigin(event.clientX, event.clientY);
+      mainImg.style.transform = "scale(2)";
+    });
+
+    zoomContainer.addEventListener(
+      "touchmove",
+      (event) => {
+        if (!isZoomSelected || !event.touches[0]) return;
+        setZoomOrigin(event.touches[0].clientX, event.touches[0].clientY);
+        mainImg.style.transform = "scale(2)";
+      },
+      { passive: true },
+    );
+
+    zoomContainer.addEventListener("click", (event) => {
+      if (event.target.closest("#pdp-zoom-btn")) return;
+      if (isZoomSelected) {
+        applyZoomState(false);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isZoomSelected) {
+        applyZoomState(false);
+      }
+    });
+  }
 
   if (thumbRow && mainImg) {
     thumbRow.querySelectorAll(".pdp-thumb").forEach((thumb) => {
@@ -97,6 +145,8 @@ if (zoomContainer && mainImg) {
         mainImg.style.opacity = "0";
         setTimeout(() => {
           mainImg.src = thumb.dataset.img;
+          mainImg.style.transformOrigin = "center center";
+          mainImg.style.transform = isZoomSelected ? "scale(2)" : "scale(1)";
           mainImg.style.opacity = "1";
         }, 120);
       });
@@ -472,6 +522,89 @@ if (zoomContainer && mainImg) {
       }
     });
   }
+
+  // ---------- Wishlist Toggle (Main PDP + Related Products) ----------
+  function syncWishlistButtonState(button, wishlisted) {
+    button.classList.toggle("active", wishlisted);
+    button.setAttribute("aria-pressed", String(wishlisted));
+    button.setAttribute(
+      "aria-label",
+      wishlisted ? "Remove from wishlist" : "Add to wishlist",
+    );
+
+    const icon = button.querySelector(".material-symbols-outlined");
+    if (icon) {
+      icon.textContent = wishlisted ? "favorite" : "favorite_border";
+    }
+
+    const label = button.querySelector(".pdp-wishlist-label");
+    if (label) {
+      label.textContent = wishlisted ? "WISHLISTED" : "ADD TO WISHLIST";
+    }
+  }
+
+  document.addEventListener("click", async (event) => {
+    const wishlistBtn = event.target.closest(".pdp-wishlist-btn, .product-wishlist-btn");
+    if (!wishlistBtn) return;
+
+    const productId = wishlistBtn.dataset.productId;
+    if (!productId) {
+      showToast("Product ID is missing.", "error");
+      return;
+    }
+
+    if (wishlistBtn.dataset.loading === "true") return;
+    wishlistBtn.dataset.loading = "true";
+
+    const isCurrentlyWishlisted = wishlistBtn.classList.contains("active");
+    const url = isCurrentlyWishlisted
+      ? `/wishlist/remove/${encodeURIComponent(productId)}`
+      : "/wishlist/add";
+
+    try {
+      const response = await fetch(url, {
+        method: isCurrentlyWishlisted ? "DELETE" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        body: isCurrentlyWishlisted ? undefined : JSON.stringify({ productId }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.success === false) {
+        throw new Error(data.message || "Unable to update wishlist");
+      }
+
+      const nextWishlisted =
+        typeof data.wishlisted === "boolean" ? data.wishlisted : !isCurrentlyWishlisted;
+
+      document
+        .querySelectorAll(".pdp-wishlist-btn, .product-wishlist-btn")
+        .forEach((btn) => {
+          if (btn.dataset.productId === productId) {
+            syncWishlistButtonState(btn, nextWishlisted);
+          }
+        });
+
+      window.dispatchEvent(
+        new CustomEvent("wishlist:updated", {
+          detail: Number.isFinite(Number(data.count)) ? { count: data.count } : undefined,
+        }),
+      );
+
+      showToast(
+        data.message ||
+          (nextWishlisted ? "Product added to wishlist" : "Item removed from wishlist"),
+        nextWishlisted ? "success" : "info",
+      );
+    } catch (error) {
+      console.error("Wishlist toggle error:", error);
+      showToast(error.message || "Unable to update wishlist", "error");
+    } finally {
+      wishlistBtn.dataset.loading = "false";
+    }
+  });
 
   if (buyNowBtn) {
     buyNowBtn.addEventListener("click", () => {

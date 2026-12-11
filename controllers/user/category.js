@@ -1,5 +1,6 @@
 import { categoryModal } from "../../models/category.js";
 import { productModel } from "../../models/product.js";
+import wishlistModal from "../../models/wishlist.js";
 
 export const productListing = async (req, res) => {
     try {
@@ -72,6 +73,12 @@ export const productListing = async (req, res) => {
             { $limit: limit }
         ]);
 
+        const userId = req.session.user?.id;
+        const userWishlist = userId
+            ? await wishlistModal.findOne({ user: userId }, { products: 1 }).lean()
+            : null;
+        const wishlistedIds = (userWishlist?.products || []).map((id) => String(id));
+
         const ajax = req.headers["x-requested-with"] === "XMLHttpRequest";
         if (ajax) {
             return res.json({
@@ -81,7 +88,8 @@ export const productListing = async (req, res) => {
                 totalPage: totalPages,
                 totalProduct: productsCount,
                 searchValue,
-                category
+                category,
+                wishlistedIds
             });
         }
 
@@ -91,7 +99,8 @@ export const productListing = async (req, res) => {
             totalPage: totalPages,
             totalProduct: productsCount,
             searchValue,
-            category
+            category,
+            wishlistedIds
         });
     } catch (error) {
         console.log("error :", error);

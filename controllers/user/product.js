@@ -9,6 +9,7 @@ import {
 import { relatedProductService } from "../../services/user/productService.js";
 import offerModel from "../../models/offer.js";
 import { categoryModal } from "../../models/category.js";
+import wishlistModal from "../../models/wishlist.js";
 import { calculateOfferPrice } from "../../helper/calculateOfferPrice.js";
 
 const MAX_CART_QTY = 5;
@@ -99,11 +100,20 @@ export const productPage = async (req, res) => {
             ) || product;
         }
 
+        const userId = req.session.user?.id;
+        const userWishlist = userId
+            ? await wishlistModal.findOne({ user: userId }, { products: 1 }).lean()
+            : null;
+        const wishlistedIds = (userWishlist?.products || []).map((id) => String(id));
+        const isWishlisted = wishlistedIds.includes(String(product._id));
+
         return res.render("user/product", {
             product,
             clrs,
             variants,
-            relatedProducts
+            relatedProducts,
+            wishlistedIds,
+            isWishlisted
         });
     } catch (error) {
         console.error("productPage error:", error);

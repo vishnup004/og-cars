@@ -41,6 +41,20 @@ document.addEventListener("DOMContentLoaded", () => {
 // WISHLIST
 // ===========================================================
 
+function syncWishlistBtn(wishlistBtn, wishlisted) {
+    wishlistBtn.classList.toggle("active", wishlisted);
+    wishlistBtn.setAttribute("aria-pressed", String(wishlisted));
+    wishlistBtn.setAttribute(
+        "aria-label",
+        wishlisted ? "Remove from wishlist" : "Add to wishlist"
+    );
+
+    const icon = wishlistBtn.querySelector(".material-symbols-outlined");
+    if (icon) {
+        icon.textContent = wishlisted ? "favorite" : "favorite_border";
+    }
+}
+
 grid.addEventListener("click", async (e) => {
     const wishlistBtn = e.target.closest(".product-wishlist-btn");
 
@@ -60,47 +74,51 @@ grid.addEventListener("click", async (e) => {
 
     wishlistBtn.dataset.loading = "true";
 
+    const isCurrentlyWishlisted = wishlistBtn.classList.contains("active");
+    const url = isCurrentlyWishlisted
+        ? `/wishlist/remove/${encodeURIComponent(productId)}`
+        : "/wishlist/add";
+
     try {
-        const response = await fetch("/wishlist/add", {
-            method: "POST",
+        const response = await fetch(url, {
+            method: isCurrentlyWishlisted ? "DELETE" : "POST",
             headers: {
                 "Content-Type": "application/json",
                 "X-Requested-With": "XMLHttpRequest"
             },
-            body: JSON.stringify({
+            body: isCurrentlyWishlisted ? undefined : JSON.stringify({
                 productId
             })
         });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
-        if (!response.ok) {
+        if (!response.ok || data.success === false) {
             throw new Error(data.message || "Something went wrong");
         }
 
-        // Change heart icon
-        const icon = wishlistBtn.querySelector(
-            ".material-symbols-outlined"
+        const nextWishlisted =
+            typeof data.wishlisted === "boolean" ? data.wishlisted : !isCurrentlyWishlisted;
+
+        syncWishlistBtn(wishlistBtn, nextWishlisted);
+
+        window.dispatchEvent(
+            new CustomEvent("wishlist:updated", {
+                detail: Number.isFinite(Number(data.count)) ? { count: data.count } : undefined
+            })
         );
 
-        if (icon) {
-            icon.textContent = "favorite";
-        }
-
-        wishlistBtn.classList.add("active");
-
-        window.dispatchEvent(new CustomEvent("wishlist:updated"));
-
         showToast(
-            data.message || "Product added to wishlist",
-            "success"
+            data.message ||
+                (nextWishlisted ? "Product added to wishlist" : "Item removed from wishlist"),
+            nextWishlisted ? "success" : "info"
         );
 
     } catch (error) {
         console.error("Wishlist error:", error);
 
         showToast(
-            error.message || "Unable to add product to wishlist",
+            error.message || "Unable to update wishlist",
             "error"
         );
 
@@ -159,9 +177,12 @@ grid.addEventListener("click", async (e) => {
         return;
       }
 
+      const wishlistedSet = new Set((data.wishlistedIds || []).map(String));
+
       // Display products
       data.products.forEach((product) => {
         const card = document.createElement("div");
+        const isWishlisted = wishlistedSet.has(String(product._id));
         const regularPriceValue = Number(product.price);
         const regularPrice = Number.isFinite(regularPriceValue) && regularPriceValue >= 0
           ? regularPriceValue
@@ -191,12 +212,13 @@ grid.addEventListener("click", async (e) => {
                             alt="${product.productName || "Product"}"
                         >
                         <button
-                            class="product-wishlist-btn"
+                            class="product-wishlist-btn ${isWishlisted ? "active" : ""}"
                             type="button"
-                            aria-label="Add to wishlist"
+                            aria-label="${isWishlisted ? "Remove from wishlist" : "Add to wishlist"}"
+                            aria-pressed="${isWishlisted ? "true" : "false"}"
                             data-product-id="${product._id}"
                         >
-                            <span class="material-symbols-outlined">favorite_border</span>
+                            <span class="material-symbols-outlined">${isWishlisted ? "favorite" : "favorite_border"}</span>
                         </button>
                     </div>
 

@@ -4,7 +4,7 @@
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
           rel="stylesheet"
       >
       <link rel="stylesheet" href="/css/user/home.css">
@@ -93,12 +93,22 @@
 
         <!-- Gallery -->
         <div class="pdp-gallery">
-          <div class="pdp-main-media glass-card"  id="pdp-zoom-container">
+          <div class="pdp-main-media glass-card" id="pdp-zoom-container">
             <% if (hasOffer) { %>
               <span class="product-badge pdp-badge">
                 <%= discountPercentage > 0 ? `${discountPercentage}% OFF` : "OFFER" %>
               </span>
             <% } %>
+            <button
+              class="pdp-zoom-btn"
+              type="button"
+              id="pdp-zoom-btn"
+              aria-pressed="false"
+              aria-label="Select zoom"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">zoom_in</span>
+              <span class="pdp-zoom-btn-text">Select Zoom</span>
+            </button>
             <img class="pdp-main-img" id="pdp-main-img" src="<%= product.images[0] %>" alt="<%= product.productName %>">
           </div>
           <div class="pdp-thumb-row" id="pdp-thumb-row">
@@ -229,6 +239,21 @@
           </div>
           <p class="pdp-stock-msg" id="pdp-stock-msg" role="status" aria-live="polite" hidden></p>
 
+          <% const mainWishlisted = typeof isWishlisted !== "undefined" ? Boolean(isWishlisted) : false; %>
+          <button
+            class="btn btn-outline pdp-wishlist-btn <%= mainWishlisted ? 'active' : '' %>"
+            type="button"
+            id="pdp-wishlist-btn"
+            data-product-id="<%= product._id %>"
+            aria-pressed="<%= mainWishlisted ? 'true' : 'false' %>"
+            aria-label="<%= mainWishlisted ? 'Remove from wishlist' : 'Add to wishlist' %>"
+          >
+            <span class="btn-inner">
+              <span class="material-symbols-outlined" aria-hidden="true"><%= mainWishlisted ? 'favorite' : 'favorite_border' %></span>
+              <span class="pdp-wishlist-label"><%= mainWishlisted ? 'WISHLISTED' : 'ADD TO WISHLIST' %></span>
+            </span>
+          </button>
+
           <!-- <button class="btn btn-outline pdp-buy-now" id="pdp-buy-now" data-product-id="<%= product._id %>">
             <span class="btn-inner">BUY IT NOW</span>
           </button> -->
@@ -298,11 +323,18 @@
           
           <div class="product-card pdp-related-card">
             <div class="product-media">
+              <% const relatedWishlisted = Array.isArray(wishlistedIds) && wishlistedIds.includes(String(product._id)); %>
               <a class="pdp-related-image-link" href="/product/<%= product._id %>">
                 <img class="product-img" alt="<%= product.productName %>" src="<%= product.images[0] %>">
               </a>
-              <button class="product-wishlist-btn" type="button" aria-label="Add <%= product.productName %> to wishlist" data-product-id="<%= product._id %>">
-                <span class="material-symbols-outlined">favorite_border</span>
+              <button
+                class="product-wishlist-btn <%= relatedWishlisted ? 'active' : '' %>"
+                type="button"
+                aria-label="<%= relatedWishlisted ? `Remove ${product.productName} from wishlist` : `Add ${product.productName} to wishlist` %>"
+                aria-pressed="<%= relatedWishlisted ? 'true' : 'false' %>"
+                data-product-id="<%= product._id %>"
+              >
+                <span class="material-symbols-outlined"><%= relatedWishlisted ? 'favorite' : 'favorite_border' %></span>
               </button>
             </div>
             <a class="product-body cat-product-body pdp-related-body" href="/product/<%= product._id %>">

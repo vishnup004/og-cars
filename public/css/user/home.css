@@ -729,6 +729,12 @@ input {
 
 .product-wishlist-btn .material-symbols-outlined {
   font-size: 19px;
+  color: #d32f5f;
+}
+
+.product-wishlist-btn.active .material-symbols-outlined {
+  color: #d32f5f;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
 }
 
 .product-wishlist-btn:focus-visible {
